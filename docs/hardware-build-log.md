@@ -41,6 +41,15 @@ Dedicated Ubuntu-based AI Control Plane appliance for RES.
 - Admin user:
 - Initial packages:
 
+## Build Progress
+
+- Ubuntu 26.04 LTS installed
+- Netplan configured for DHCP reservation via MAC
+- SSH key authentication configured
+- Bitbucket access configured for ops user
+- Repository cloned to server
+- Baseline apt packages installed successfully
+
 ## Decisions / Changes
 
 | Date | Decision | Reason |
