@@ -1,0 +1,14 @@
+ca-certificates
+curl
+gnupg
+git
+jq
+build-essential
+bubblewrap
+ffmpeg
+ufw
+unzip
+zip
+rsync
+openssh-client
+openssh-server

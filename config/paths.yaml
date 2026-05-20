@@ -1,0 +1,6 @@
+paths:
+  openclaw_home: /home/openclaw
+  openclaw_state: /home/openclaw/.openclaw
+  agent_workspace_pattern: /home/{user}/agent-workspace/{org}/{agent}/repos
+  backup_root: /var/backups/res-ai-control-plane
+  repo_root: /opt/res-ai-control-plane-appliance

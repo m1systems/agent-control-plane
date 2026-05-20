@@ -1,0 +1,14 @@
+users:
+  system:
+    - name: openclaw
+      home: /home/openclaw
+      shell: /usr/sbin/nologin
+      purpose: OpenClaw gateway service identity
+
+  operators:
+    - name: ops
+      purpose: Human operator / engineering user
+
+groups:
+  - name: ops
+    purpose: Shared administrative group for appliance operators

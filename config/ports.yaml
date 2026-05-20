@@ -1,0 +1,10 @@
+ports:
+  ssh:
+    port: 22
+    protocol: tcp
+    exposure: lan/vpn
+
+  openclaw:
+    port: 18789
+    protocol: tcp
+    exposure: lan/vpn

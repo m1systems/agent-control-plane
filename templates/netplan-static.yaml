@@ -1,0 +1,16 @@
+network:
+  ethernets:
+    eno1:
+      dhcp4: true
+      dhcp6: false
+      dhcp-identifier: mac
+      match:
+        macaddress: f0:d4:e2:e6:15:2c
+      set-name: eno1
+    eno2:
+      optional: true
+    eno3:
+      optional: true
+    eno4:
+      optional: true
+  version: 2

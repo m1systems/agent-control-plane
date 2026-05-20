@@ -1,0 +1,13 @@
+appliance:
+  name: res-ai-control-plane
+  role: ai-control-plane
+  os:
+    family: ubuntu
+    version: "26.04 LTS"
+  runtime:
+    node_major: 22
+    npm_prefix: /usr
+  services:
+    openclaw:
+      user: openclaw
+      port: 18789
