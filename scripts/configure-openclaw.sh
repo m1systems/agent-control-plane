@@ -87,9 +87,18 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 if [[ ! -f "${OPENCLAW_CONFIG}" ]]; then
-  cat > "${OPENCLAW_CONFIG}" <<'EOF'
-{}
-EOF
+  echo "OpenClaw config does not exist yet: ${OPENCLAW_CONFIG}"
+  echo "Run:"
+  echo "  sudo -u openclaw -H env HOME=/home/openclaw AWS_PROFILE=${AWS_PROFILE} AWS_REGION=${AWS_REGION} /usr/bin/openclaw onboard --mode local"
+  echo
+  echo "Then re-run this script to apply Brave Search configuration."
+  exit 0
+fi
+
+if ! jq -e '.gateway.mode' "${OPENCLAW_CONFIG}" >/dev/null; then
+  echo "ERROR: Existing OpenClaw config is missing gateway.mode."
+  echo "Move it aside and run OpenClaw onboarding."
+  exit 1
 fi
 
 tmpfile="$(mktemp)"
