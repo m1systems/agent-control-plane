@@ -26,10 +26,10 @@ read -rp "AWS region [eu-west-2]: " AWS_REGION
 AWS_REGION="${AWS_REGION:-eu-west-2}"
 
 read -rp "AWS access key ID: " AWS_ACCESS_KEY_ID
-read -rsp "AWS secret access key: " AWS_SECRET_ACCESS_KEY
+read -rp "AWS secret access key: " AWS_SECRET_ACCESS_KEY
 echo
 
-read -rsp "Brave Search API key: " BRAVE_SEARCH_API_KEY
+read -rp "Brave Search API key: " BRAVE_SEARCH_API_KEY
 echo
 
 echo "Creating OpenClaw group/user..."
