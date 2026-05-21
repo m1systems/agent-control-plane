@@ -1,0 +1,65 @@
+openclaw:
+  package:
+    binary: /usr/bin/openclaw
+
+  service:
+    name: openclaw
+    description: OpenClaw Gateway
+    user: openclaw
+    group: openclaw
+    home: /home/openclaw
+    working_directory: /home/openclaw
+    shell: /usr/sbin/nologin
+
+  paths:
+    state_dir: /home/openclaw/.openclaw
+    workspace_dir: /home/openclaw/.openclaw/workspace
+    aws_dir: /home/openclaw/.aws
+
+  permissions:
+    home_mode: "755"
+    state_dir_mode: "750"
+    workspace_dir_mode: "750"
+    aws_dir_mode: "700"
+    aws_file_mode: "600"
+    operator_user: ops
+    operator_group_access: true
+
+  gateway:
+    port: 18789
+    bind: loopback
+    mode: local
+    auth_mode: none
+
+  aws:
+    profile: openclaw
+    region: eu-west-2
+    prompt_for_credentials: true
+
+  model:
+    primary: amazon-bedrock/eu.anthropic.claude-sonnet-4-6
+
+  systemd:
+    restart: always
+    restart_sec: 5
+    restart_prevent_exit_status: 78
+    timeout_start_sec: 30
+    timeout_stop_sec: 30
+    success_exit_status: "0 143"
+    kill_mode: control-group
+    start_limit_burst: 5
+    start_limit_interval_sec: 60
+
+  environment:
+    TMPDIR: /tmp
+    NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+    PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    OPENCLAW_GATEWAY_PORT: "18789"
+    OPENCLAW_SYSTEMD_UNIT: openclaw.service
+    OPENCLAW_SERVICE_MARKER: openclaw
+    OPENCLAW_SERVICE_KIND: gateway
+
+  plugins:
+    brave:
+      enabled: true
+      prompt_for_api_key: true
