@@ -101,15 +101,42 @@ if ! jq -e '.gateway.mode' "${OPENCLAW_CONFIG}" >/dev/null; then
   exit 1
 fi
 
+BEDROCK_MODEL="amazon-bedrock/eu.anthropic.claude-sonnet-4-6"
+
 tmpfile="$(mktemp)"
 
 jq \
-  --arg apiKey "${BRAVE_SEARCH_API_KEY}" \
+  --arg model "${BEDROCK_MODEL}" \
+  --arg braveApiKey "${BRAVE_SEARCH_API_KEY}" \
   '
-  .plugins.entries.brave.enabled = true
-  | .plugins.entries.brave.config.webSearch.apiKey = $apiKey
+  .agents.defaults.workspace = "/home/openclaw/.openclaw/workspace"
+
+  | .agents.defaults.model.primary = $model
+
+  | .agents.defaults.models = {
+      ($model): {}
+    }
+
+  | .plugins.entries."amazon-bedrock".enabled = true
+
+  | .plugins.entries.brave.enabled = true
+
+  | .plugins.entries.brave.config.webSearch.apiKey = $braveApiKey
+
+  | .tools.profile = "coding"
+
   | .tools.web.search.provider = "brave"
   | .tools.web.search.enabled = true
+
+  | .session.dmScope = "per-channel-peer"
+
+  | .gateway.mode = "local"
+  | .gateway.port = 18789
+  | .gateway.bind = "loopback"
+
+  | .gateway.auth.mode = "none"
+
+  | .gateway.http.endpoints.chatCompletions.enabled = true
   ' \
   "${OPENCLAW_CONFIG}" > "${tmpfile}"
 
