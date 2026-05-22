@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec /opt/res-ai-control-plane/scripts/configure-openclaw.sh "$@"

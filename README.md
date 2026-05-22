@@ -13,3 +13,39 @@ A fresh Ubuntu server should be recoverable by:
 The repository defines the appliance.
 Backups preserve private state.
 Verification proves the rebuild.
+
+## Initial Setup
+
+Before cloning the repository, configure SSH access for the appliance operator account.
+
+See:
+
+```text
+docs/windows-ssh-key-setup-for-linux.md
+docs/linux-ssh-key-setup.md
+```
+
+Clone the repository to the appliance:
+
+```bash
+sudo mkdir -p /opt
+sudo chown ops:ops /opt
+
+git clone git@bitbucket_rengr:rengr/res-ai-control-plane.git \
+  /opt/res-ai-control-plane
+```
+
+Bootstrap the appliance:
+
+```bash
+cd /opt/res-ai-control-plane
+chmod +x bootstrap.sh
+sudo ./bootstrap.sh
+```
+
+After bootstrap completes:
+
+```bash
+sudo acp-configure-openclaw
+sudo acp-provision-user
+```
