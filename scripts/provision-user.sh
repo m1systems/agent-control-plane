@@ -43,31 +43,31 @@ prompt_yes_no() {
 }
 
 prompt_password_masked() {
-  local prompt="$1"
+  local __resultvar="$1"
+  local prompt="$2"
   local password=""
   local char=""
 
-  printf "%s" "$prompt"
+  printf "%s" "$prompt" > /dev/tty
 
-  while IFS= read -r -s -n1 char; do
+  while IFS= read -r -s -n1 char < /dev/tty; do
     if [[ -z "$char" ]]; then
-      echo
+      echo > /dev/tty
       break
     fi
 
-    # Backspace/delete
     if [[ "$char" == $'\177' || "$char" == $'\b' ]]; then
       if [[ -n "$password" ]]; then
         password="${password%?}"
-        printf '\b \b'
+        printf '\b \b' > /dev/tty
       fi
     else
       password+="$char"
-      printf '*'
+      printf '*' > /dev/tty
     fi
   done
 
-  echo "$password"
+  printf -v "$__resultvar" '%s' "$password"
 }
 
 validate_username() {
@@ -96,8 +96,8 @@ else
 fi
 
 if [[ "$CREATE_USER" == "true" ]]; then
-  PASSWORD="$(prompt_password_masked "Password for ${USERNAME}: ")"
-  CONFIRM="$(prompt_password_masked "Confirm password: ")"
+  prompt_password_masked PASSWORD "Password for ${USERNAME}: "
+  prompt_password_masked CONFIRM "Confirm password: "
 
   [[ "$PASSWORD" == "$CONFIRM" ]] || fail "Passwords do not match."
   [[ -n "$PASSWORD" ]] || fail "Password cannot be empty."
