@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="/opt/res-ai-control-plane"
+SOURCE_REPO="/opt/res-ai-control-plane"
+RUNTIME_ROOT="/opt/res-ai-control-plane-runtime"
 
 OPENCLAW_CONFIG="/home/openclaw/.openclaw/openclaw.json"
+
+EXPECTED_OPENCLAW_PORT="18789"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -16,17 +19,17 @@ FAIL_COUNT=0
 
 pass() {
   echo -e "${GREEN}PASS${NC}  $*"
-  ((PASS_COUNT++))
+  ((PASS_COUNT+=1))
 }
 
 warn() {
   echo -e "${YELLOW}WARN${NC}  $*"
-  ((WARN_COUNT++))
+  ((WARN_COUNT+=1))
 }
 
 fail() {
   echo -e "${RED}FAIL${NC}  $*"
-  ((FAIL_COUNT++))
+  ((FAIL_COUNT+=1))
 }
 
 section() {
@@ -36,16 +39,11 @@ section() {
   echo "=================================================="
 }
 
-normalize_permissions() {
-  chmod +x "${REPO_ROOT}/scripts/"*.sh 2>/dev/null || true
-  chmod +x "${REPO_ROOT}/commands/"* 2>/dev/null || true
-}
-
 check_command() {
   local cmd="$1"
 
   if command -v "$cmd" >/dev/null 2>&1; then
-    pass "Command exists: $cmd"
+    pass "Command exists: $cmd ($(command -v "$cmd"))"
   else
     fail "Missing command: $cmd"
   fi
@@ -71,6 +69,18 @@ check_file() {
   fi
 }
 
+check_executable_file() {
+  local file="$1"
+
+  if [[ -x "$file" ]]; then
+    pass "Executable exists: $file"
+  elif [[ -f "$file" ]]; then
+    fail "File exists but is not executable: $file"
+  else
+    fail "Missing executable: $file"
+  fi
+}
+
 check_dir() {
   local dir="$1"
 
@@ -81,17 +91,78 @@ check_dir() {
   fi
 }
 
-section "REPO"
+check_symlink_target() {
+  local link="$1"
+  local expected="$2"
 
-if [[ -d "$REPO_ROOT/.git" ]]; then
-  pass "Git repository present"
+  if [[ ! -L "$link" ]]; then
+    fail "Missing symlink: $link"
+    return
+  fi
+
+  local actual
+  actual="$(readlink "$link")"
+
+  if [[ "$actual" == "$expected" ]]; then
+    pass "Symlink OK: $link -> $actual"
+  else
+    fail "Symlink target mismatch: $link -> $actual, expected $expected"
+  fi
+}
+
+section "SOURCE REPOSITORY"
+
+check_dir "$SOURCE_REPO"
+
+if [[ -d "$SOURCE_REPO/.git" ]]; then
+  pass "Git source repository present: $SOURCE_REPO"
 else
-  fail "Git repository missing"
+  fail "Git source repository missing: $SOURCE_REPO"
 fi
 
-normalize_permissions
+check_file "$SOURCE_REPO/README.md"
+check_file "$SOURCE_REPO/bootstrap.sh"
+check_dir "$SOURCE_REPO/scripts"
+check_dir "$SOURCE_REPO/commands"
+check_dir "$SOURCE_REPO/config"
+check_dir "$SOURCE_REPO/docs"
 
-section "RUNTIME"
+section "RUNTIME DEPLOYMENT"
+
+check_dir "$RUNTIME_ROOT"
+check_dir "$RUNTIME_ROOT/scripts"
+check_dir "$RUNTIME_ROOT/commands"
+check_dir "$RUNTIME_ROOT/config"
+check_executable_file "$RUNTIME_ROOT/scripts/verify.sh"
+
+section "ACP SYNC"
+
+check_executable_file /usr/local/sbin/acp-sync
+
+section "ACP COMMANDS"
+
+check_command acp-configure-openclaw
+check_command acp-provision-user
+check_command acp-grant-agent-repo-access
+check_command acp-verify
+
+check_symlink_target \
+  /usr/local/bin/acp-configure-openclaw \
+  "$RUNTIME_ROOT/commands/acp-configure-openclaw"
+
+check_symlink_target \
+  /usr/local/bin/acp-provision-user \
+  "$RUNTIME_ROOT/commands/acp-provision-user"
+
+check_symlink_target \
+  /usr/local/bin/acp-grant-agent-repo-access \
+  "$RUNTIME_ROOT/commands/acp-grant-agent-repo-access"
+
+check_symlink_target \
+  /usr/local/bin/acp-verify \
+  "$RUNTIME_ROOT/commands/acp-verify"
+
+section "SYSTEM RUNTIME"
 
 check_command git
 check_command jq
@@ -101,32 +172,47 @@ check_command openclaw
 check_command codex
 check_command claude
 check_command ffmpeg
+check_command ss
 
-section "ACP COMMANDS"
+NODE_PATH="$(command -v node || true)"
+NPM_PATH="$(command -v npm || true)"
+NPM_PREFIX="$(npm config get prefix 2>/dev/null || true)"
 
-check_command acp-configure-openclaw
-check_command acp-provision-user
-check_command acp-grant-agent-repo-access
-check_command acp-verify
+if [[ "$NODE_PATH" == "/usr/bin/node" ]]; then
+  pass "node resolves to /usr/bin/node"
+else
+  fail "node resolves to ${NODE_PATH:-missing}, expected /usr/bin/node"
+fi
 
-section "OPENCLAW"
+if [[ "$NPM_PATH" == "/usr/bin/npm" ]]; then
+  pass "npm resolves to /usr/bin/npm"
+else
+  fail "npm resolves to ${NPM_PATH:-missing}, expected /usr/bin/npm"
+fi
+
+if [[ "$NPM_PREFIX" == "/usr" ]]; then
+  pass "npm prefix is /usr"
+else
+  fail "npm prefix is ${NPM_PREFIX:-missing}, expected /usr"
+fi
+
+section "OPENCLAW SERVICE"
 
 check_service openclaw
 
 check_dir /home/openclaw
 check_dir /home/openclaw/.openclaw
-
+check_dir /home/openclaw/.openclaw/workspace
 check_file "$OPENCLAW_CONFIG"
 
 if [[ -f "$OPENCLAW_CONFIG" ]]; then
+  if jq empty "$OPENCLAW_CONFIG" >/dev/null 2>&1; then
+    pass "OpenClaw config is valid JSON"
+  else
+    fail "OpenClaw config is invalid JSON"
+  fi
 
   MODEL="$(jq -r '.agents.defaults.model.primary // empty' "$OPENCLAW_CONFIG")"
-
-  if [[ "$MODEL" == "amazon-bedrock/eu.anthropic.claude-sonnet-4-6" ]]; then
-    pass "OpenClaw Bedrock model configured"
-  else
-    warn "Unexpected OpenClaw model: ${MODEL:-unset}"
-  fi
 
   AUTH_MODE="$(jq -r '.gateway.auth.mode // empty' "$OPENCLAW_CONFIG")"
 
@@ -136,12 +222,44 @@ if [[ -f "$OPENCLAW_CONFIG" ]]; then
     warn "Gateway auth mode = ${AUTH_MODE:-unset}"
   fi
 
+  BIND_MODE="$(jq -r '.gateway.bind // empty' "$OPENCLAW_CONFIG")"
+
+  if [[ "$BIND_MODE" == "loopback" ]]; then
+    pass "Gateway bind mode = loopback"
+  else
+    warn "Gateway bind mode = ${BIND_MODE:-unset}"
+  fi
+
+  PORT="$(jq -r '.gateway.port // empty' "$OPENCLAW_CONFIG")"
+
+  if [[ "$PORT" == "$EXPECTED_OPENCLAW_PORT" ]]; then
+    pass "Gateway port = $EXPECTED_OPENCLAW_PORT"
+  else
+    warn "Gateway port = ${PORT:-unset}"
+  fi
+
   SEARCH_PROVIDER="$(jq -r '.tools.web.search.provider // empty' "$OPENCLAW_CONFIG")"
 
   if [[ "$SEARCH_PROVIDER" == "brave" ]]; then
     pass "Brave Search configured"
   else
     warn "Unexpected search provider: ${SEARCH_PROVIDER:-unset}"
+  fi
+
+  BEDROCK_ENABLED="$(jq -r '.plugins.entries."amazon-bedrock".enabled // false' "$OPENCLAW_CONFIG")"
+
+  if [[ "$BEDROCK_ENABLED" == "true" ]]; then
+    pass "Amazon Bedrock plugin enabled"
+  else
+    warn "Amazon Bedrock plugin not enabled"
+  fi
+
+  BRAVE_ENABLED="$(jq -r '.plugins.entries.brave.enabled // false' "$OPENCLAW_CONFIG")"
+
+  if [[ "$BRAVE_ENABLED" == "true" ]]; then
+    pass "Brave plugin enabled"
+  else
+    warn "Brave plugin not enabled"
   fi
 fi
 
@@ -153,10 +271,10 @@ check_file /home/openclaw/.aws/credentials
 
 section "NETWORK"
 
-if ss -ltn | grep -q ':18789 '; then
-  pass "OpenClaw listening on port 18789"
+if ss -ltn | grep -q ":${EXPECTED_OPENCLAW_PORT} "; then
+  pass "OpenClaw listening on port ${EXPECTED_OPENCLAW_PORT}"
 else
-  fail "OpenClaw not listening on port 18789"
+  fail "OpenClaw not listening on port ${EXPECTED_OPENCLAW_PORT}"
 fi
 
 section "SUMMARY"

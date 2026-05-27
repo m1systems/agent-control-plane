@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SRC="/opt/res-ai-control-plane"
+DST="/opt/res-ai-control-plane-runtime"
+BIN="/usr/local/bin"
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "ERROR: run with sudo." >&2
+  exit 1
+fi
+
+rm -rf "$DST"
+mkdir -p "$DST"
+
+rsync -a \
+  --exclude ".git" \
+  --exclude ".gitignore" \
+  "$SRC/" "$DST/"
+
+chmod +x "$DST/bootstrap.sh" 2>/dev/null || true
+chmod +x "$DST/scripts/"*.sh 2>/dev/null || true
+chmod +x "$DST/commands/"* 2>/dev/null || true
+
+for cmd in "$DST/commands"/*; do
+  [[ -f "$cmd" ]] || continue
+  name="$(basename "$cmd")"
+  ln -sfn "$cmd" "$BIN/$name"
+  echo "Installed command: $BIN/$name -> $cmd"
+done
+
+echo
+echo "Running verification..."
+"$DST/scripts/verify.sh"
+
+echo
+echo "ACP runtime sync complete."

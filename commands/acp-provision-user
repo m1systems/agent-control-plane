@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec /opt/res-ai-control-plane/scripts/provision-user.sh "$@"
+exec /opt/res-ai-control-plane-runtime/scripts/provision-user.sh "$@"

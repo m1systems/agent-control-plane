@@ -39,13 +39,50 @@ Bootstrap the appliance:
 
 ```bash
 cd /opt/res-ai-control-plane
-chmod +x bootstrap.sh
-sudo ./bootstrap.sh
+sudo bash bootstrap.sh
 ```
+
+The bootstrap process installs:
+
+- Runtime dependencies
+- Global agent CLIs
+- ACP operator commands
+- `acp-sync` runtime deployment tooling
 
 After bootstrap completes:
 
 ```bash
 sudo acp-configure-openclaw
 sudo acp-provision-user
+```
+
+Update the appliance:
+
+```bash
+cd /opt/res-ai-control-plane
+git pull
+sudo acp-sync
+sudo acp-verify
+```
+
+## Appliance Runtime Model
+
+The appliance uses:
+
+```text
+/opt/res-ai-control-plane
+```
+
+as the Git source repository and:
+
+```text
+/opt/res-ai-control-plane-runtime
+```
+
+as the deployed executable runtime tooling.
+
+For details see:
+
+```text
+docs/appliance-tooling-model.md
 ```

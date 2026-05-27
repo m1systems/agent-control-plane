@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec /opt/res-ai-control-plane/scripts/bitbucket-grant-agent-repo-access.sh "$@"
+exec /opt/res-ai-control-plane-runtime/scripts/bitbucket-grant-agent-repo-access.sh "$@"
