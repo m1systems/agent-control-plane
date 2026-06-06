@@ -74,13 +74,6 @@ sandbox_mode = "workspace-write"
 
 The command-line `--sandbox danger-full-access` overrides the profile setting for that session.
 
-## Update Codex
-
-```bash
-sudo npm install -g @openai/codex
-codex --version
-```
-
 ## Check Available Sandbox Modes
 
 ```bash
@@ -114,4 +107,13 @@ codex resume --last
 ```bash
 cd ~/agent-workspace/m1systems/codex/repos/archivist
 codex resume
+```
+
+## Update Codex
+
+From the system operator account:
+
+```bash
+sudo npm install -g @openai/codex
+codex --version
 ```

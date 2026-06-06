@@ -107,8 +107,15 @@ cd ~/agent-workspace/m1systems/claude/repos/archivist
 claude --resume
 ```
 
+## Update Claude Code
+
+From the system operator account:
+
+```bash
+sudo npm install -g @anthropic-ai/claude-code
+claude --version
+```
+
 ## Notes
 
 Claude Code session history is tied to project directories and local transcript storage.
-
-This document intentionally mirrors the Codex launch/resume reference structure so both agent workflows are documented consistently in the AI Control Plane repository.
