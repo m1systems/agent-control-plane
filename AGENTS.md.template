@@ -183,9 +183,24 @@ A task is complete when:
 - Requested implementation is finished
 - Changes remain within scope
 - Applicable validation has been attempted
-- Changes are committed (if requested)
-- Changes are pushed (if requested)
+- Changes are committed
+- Changes are pushed to the current working branch
 - Final report is provided
+
+---
+
+## Commit and Push Policy
+
+When a task is complete and validation has been attempted:
+
+- Commit the completed work
+- Push the current working branch
+- Do not leave completed work only in the local working tree
+
+Exceptions:
+- The user explicitly instructs otherwise
+- Validation failures prevent completion
+- Repository permissions prevent push
 
 ---
 
