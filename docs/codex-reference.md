@@ -5,7 +5,7 @@ This document summarizes the command-line options and workflow used to run Codex
 ## Start a New Session
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex --profile agent --sandbox danger-full-access --cd .
 ```
 
@@ -27,14 +27,14 @@ The default `workspace-write` sandbox blocks writes inside the `.git` directory.
 ## Resume the Most Recent Session
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex resume --last
 ```
 
 ## Resume from a Session Picker
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex resume
 ```
 
@@ -91,21 +91,21 @@ Common modes:
 ### Start New Work
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex --profile agent --sandbox danger-full-access --cd .
 ```
 
 ### Resume Yesterday's Work
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex resume --last
 ```
 
 ### Choose a Prior Session
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/archivist
+cd ~/agent-workspace/m1systems/codex/repos/<REPO>
 codex resume
 ```
 

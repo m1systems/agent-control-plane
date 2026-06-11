@@ -5,7 +5,7 @@ This document summarizes the command-line workflow used to run Claude Code again
 ## Start a New Session
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude
 ```
 
@@ -14,7 +14,7 @@ Claude Code runs in the current working directory and can inspect/edit files fro
 ## Resume the Most Recent Session
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude --continue
 ```
 
@@ -23,7 +23,7 @@ claude --continue
 ## Resume from a Session Picker
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude --resume
 ```
 
@@ -32,7 +32,7 @@ claude --resume
 ## Resume a Named Session
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude --resume <session-name>
 ```
 
@@ -89,21 +89,21 @@ Typical config file:
 ### Start New Work
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude
 ```
 
 ### Resume Yesterday's Work
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude --continue
 ```
 
 ### Choose a Prior Session
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/archivist
+cd ~/agent-workspace/m1systems/claude/repos/<REPO>
 claude --resume
 ```
 
