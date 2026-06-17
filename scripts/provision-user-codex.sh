@@ -120,6 +120,7 @@ SSH_HOST="bitbucket_${ORG}_${AGENT}"
 
 CODEX_DIR="${HOME}/.codex"
 CODEX_CONFIG="${CODEX_DIR}/config.toml"
+CODEX_AGENT_CONFIG="${CODEX_DIR}/agent.config.toml"
 
 GITIGNORE_GLOBAL="${HOME}/.gitignore_global"
 
@@ -127,23 +128,30 @@ log "Configuring Codex user state..."
 mkdir -p "$CODEX_DIR"
 chmod 700 "$CODEX_DIR"
 
-if [[ -f "$CODEX_CONFIG" ]]; then
-  log "Codex config already exists; not overwriting: $CODEX_CONFIG"
-else
-  cat > "$CODEX_CONFIG" <<'EOF'
+# Newer Codex versions reject legacy profile selectors/tables in config.toml.
+# Keep the base config in config.toml and the agent profile in agent.config.toml.
+if [[ -f "$CODEX_CONFIG" ]] && grep -Eq '^[[:space:]]*profile[[:space:]]*=|^[[:space:]]*\[profiles\.' "$CODEX_CONFIG"; then
+  BACKUP_PATH="${CODEX_CONFIG}.legacy.$(date +%Y%m%d%H%M%S).bak"
+  cp "$CODEX_CONFIG" "$BACKUP_PATH"
+  log "Backed up legacy Codex config: $BACKUP_PATH"
+fi
+
+cat > "$CODEX_CONFIG" <<'EOF'
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]
 network_access = true
+EOF
+chmod 600 "$CODEX_CONFIG"
+log "Wrote Codex base config: $CODEX_CONFIG"
 
-[profiles.agent]
+cat > "$CODEX_AGENT_CONFIG" <<'EOF'
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 EOF
-  chmod 600 "$CODEX_CONFIG"
-  log "Created Codex config: $CODEX_CONFIG"
-fi
+chmod 600 "$CODEX_AGENT_CONFIG"
+log "Wrote Codex agent profile config: $CODEX_AGENT_CONFIG"
 
 log "Configuring SSH..."
 mkdir -p "$SSH_DIR"
@@ -200,6 +208,7 @@ log "Validating user environment..."
 [[ -f "$SSH_KEY" ]] || fail "SSH private key missing: $SSH_KEY"
 [[ -f "${SSH_KEY}.pub" ]] || fail "SSH public key missing: ${SSH_KEY}.pub"
 [[ -f "$CODEX_CONFIG" ]] || fail "Codex config missing: $CODEX_CONFIG"
+[[ -f "$CODEX_AGENT_CONFIG" ]] || fail "Codex agent profile config missing: $CODEX_AGENT_CONFIG"
 
 command_exists git || fail "git missing"
 command_exists ssh || fail "ssh missing"
@@ -220,8 +229,11 @@ SSH host alias:
 SSH public key:
   ${SSH_KEY}.pub
 
-Codex config:
+Codex base config:
   ${CODEX_CONFIG}
+
+Codex agent profile config:
+  ${CODEX_AGENT_CONFIG}
 
 Next steps:
 
