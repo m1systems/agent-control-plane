@@ -7,8 +7,8 @@ set -euo pipefail
 #   bitbucket-grant-agent-repo-access [ORG] [REPO] [AGENT_TYPE] [PERMISSION] [ADMIN_GROUP_SLUG]
 #
 # Example:
-#   bitbucket-grant-agent-repo-access m1systems agent-test-app codex write
-#   bitbucket-grant-agent-repo-access m1systems agent-test-app claude write admins
+#   bitbucket-grant-agent-repo-access rengr agent-test-app codex write
+#   bitbucket-grant-agent-repo-access rengr agent-test-app claude write admins
 #
 # Credentials:
 #   Priority order:
@@ -61,7 +61,7 @@ Credentials:
   Otherwise prompts interactively.
 
 Example:
-  bitbucket-grant-agent-repo-access m1systems agent-test-app codex write
+  bitbucket-grant-agent-repo-access rengr agent-test-app codex write
 EOF_USAGE
 }
 
@@ -205,8 +205,8 @@ require curl
 require jq
 
 load_credentials_file
-prompt_credential_if_missing BITBUCKET_USERNAME "Enter Bitbucket username/email"
-prompt_credential_if_missing BITBUCKET_API_TOKEN "Enter Bitbucket API token" true
+prompt_credential_if_missing BITBUCKET_USERNAME "Enter administrator Bitbucket username/email (not agent account)"
+prompt_credential_if_missing BITBUCKET_API_TOKEN "Enter Bitbucket API token"
 save_credentials_if_requested
 
 log "Bitbucket username set: ${BITBUCKET_USERNAME}"
