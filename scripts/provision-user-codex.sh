@@ -100,7 +100,7 @@ if [[ "$ORG" != "$ORG_INPUT" ]]; then
   log "Normalized org/workspace: ${ORG_INPUT} -> ${ORG}"
 fi
 
-EMAIL="$(prompt_required "Enter Git email")"
+EMAIL="$(prompt_required "Enter Git email of the agent")"
 [[ "$EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || fail "Invalid email: $EMAIL"
 
 read -rp "Enter base path (default: ${DEFAULT_BASE_PATH}): " BASE_PATH
