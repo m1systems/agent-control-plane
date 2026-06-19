@@ -23,6 +23,7 @@ fi
 
 echo "Running initial package/runtime installation..."
 bash ./scripts/install-apt-packages.sh
+bash ./scripts/install-dotnet.sh
 bash ./scripts/install-runtime.sh
 bash ./scripts/install-agent-clis.sh
 

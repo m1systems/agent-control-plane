@@ -173,6 +173,7 @@ check_command codex
 check_command claude
 check_command ffmpeg
 check_command ss
+check_command dotnet
 
 NODE_PATH="$(command -v node || true)"
 NPM_PATH="$(command -v npm || true)"
