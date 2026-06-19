@@ -17,6 +17,11 @@ PASS_COUNT=0
 WARN_COUNT=0
 FAIL_COUNT=0
 
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "ERROR: acp-verify must be run with sudo."
+  exit 1
+fi
+
 pass() {
   echo -e "${GREEN}PASS${NC}  $*"
   ((PASS_COUNT+=1))
