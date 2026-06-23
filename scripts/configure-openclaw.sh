@@ -86,6 +86,19 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+install_openclaw_plugin_if_missing() {
+  local plugin_name="$1"
+  local package_name="$2"
+
+  echo "Ensuring OpenClaw plugin is installed: ${plugin_name}"
+
+  if sudo -u "${OPENCLAW_USER}" -H env HOME="${OPENCLAW_HOME}"     openclaw plugins list 2>/dev/null | grep -Eq "(^|[[:space:]])${plugin_name}([[:space:]]|$)"; then
+    echo "OpenClaw plugin already installed: ${plugin_name}"
+  else
+    sudo -u "${OPENCLAW_USER}" -H env HOME="${OPENCLAW_HOME}"       openclaw plugins install "${package_name}"
+  fi
+}
+
 if [[ ! -f "${OPENCLAW_CONFIG}" ]]; then
   echo "OpenClaw config does not exist yet: ${OPENCLAW_CONFIG}"
   echo "Run:"
@@ -101,12 +114,18 @@ if ! jq -e '.gateway.mode' "${OPENCLAW_CONFIG}" >/dev/null; then
   exit 1
 fi
 
+echo "Installing required OpenClaw external plugins..."
+install_openclaw_plugin_if_missing "amazon-bedrock" "@openclaw/amazon-bedrock-provider"
+install_openclaw_plugin_if_missing "brave" "@openclaw/brave-plugin"
+
 BEDROCK_MODEL="amazon-bedrock/eu.anthropic.claude-sonnet-4-6"
+BEDROCK_PROVIDER_MODEL="eu.anthropic.claude-sonnet-4-6"
 
 tmpfile="$(mktemp)"
 
 jq \
   --arg model "${BEDROCK_MODEL}" \
+  --arg providerModel "${BEDROCK_PROVIDER_MODEL}" \
   --arg braveApiKey "${BRAVE_SEARCH_API_KEY}" \
   '
   .agents.defaults.workspace = "/home/openclaw/.openclaw/workspace"
@@ -118,6 +137,13 @@ jq \
     }
 
   | .plugins.entries."amazon-bedrock".enabled = true
+
+  | .models.providers."amazon-bedrock".api = "bedrock-converse-stream"
+
+  | .models.providers."amazon-bedrock".models =
+      ((.models.providers."amazon-bedrock".models // [])
+       + [{"id": $providerModel, "name": $providerModel}]
+       | unique_by(.id))
 
   | .plugins.entries.brave.enabled = true
 
