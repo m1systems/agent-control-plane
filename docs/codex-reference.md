@@ -1,119 +1,370 @@
-# Codex Launch and Resume Reference
+# Codex Reference
 
-This document summarizes the command-line options and workflow used to run Codex with full write access to Git repositories, along with instructions for resuming previous sessions.
+This document summarizes the standard workflow for running Codex within the AI Control Plane.
 
-## Start a New Session
+## Overview
 
-```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
-codex --profile agent --sandbox danger-full-access --cd .
-```
+Codex is installed system-wide and executes under the current Linux user identity.
 
-## Why `danger-full-access` Is Required
-
-Codex may otherwise report:
+Expected installation:
 
 ```text
-fatal: Unable to create '.git/index.lock': Read-only file system
+/usr/bin/codex
 ```
 
-The default `workspace-write` sandbox blocks writes inside the `.git` directory. `danger-full-access` allows Git operations such as:
-
-- git checkout
-- git pull
-- git checkout -b
-- git commit
-
-## Resume the Most Recent Session
-
-```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
-codex resume --last
-```
-
-## Resume from a Session Picker
-
-```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
-codex resume
-```
-
-## Optional: Resume with Profile
-
-```bash
-codex --profile agent resume --last
-```
-
-Usually this is not necessary because Codex restores the prior session configuration automatically.
-
-## Verify Repository Write Access
-
-```bash
-whoami
-pwd
-git status --short --branch
-touch write-test && rm write-test
-touch .git/write-test && rm .git/write-test
-```
-
-## Codex Configuration File
-
-Location:
+User configuration is stored in:
 
 ```text
 ~/.codex/config.toml
 ```
 
-Typical profile:
+Typical configuration:
 
 ```toml
-[profiles.agent]
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true
 ```
 
-The command-line `--sandbox danger-full-access` overrides the profile setting for that session.
+The AI Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Codex.
 
-## Check Available Sandbox Modes
+---
+
+# ACP Codex Launchers
+
+## acp-codex-interactive
+
+Launch Codex using the user's configured settings while enforcing AI Control Plane guardrails.
 
 ```bash
-codex --help | grep -i sandbox -A5 -B5
+acp-codex-interactive
+```
+
+Guardrails:
+
+* Must be inside a Git repository
+* Must not be on `main`
+* Must not be on `master`
+* Must not be in detached HEAD state
+* Warns when `AGENTS.md` is missing
+
+Behavior:
+
+* Uses settings from `~/.codex/config.toml`
+* Interactive approval requests occur normally
+* Sandbox mode determined by configuration
+
+Recommended for:
+
+* Daily supervised agent work
+* Interactive development sessions
+* Architecture and design discussions
+* Code reviews and investigation work
+
+---
+
+## acp-codex-auto
+
+Launch Codex in unattended mode.
+
+```bash
+acp-codex-auto
+```
+
+Guardrails:
+
+* Must be inside a Git repository
+* Must not be on `main`
+* Must not be on `master`
+* Must not be in detached HEAD state
+* Warns when `AGENTS.md` is missing
+
+Behavior:
+
+* Approval policy forced to `never`
+* Sandbox mode forced to `workspace-write`
+
+Equivalent Codex options:
+
+```bash
+codex \
+  --ask-for-approval never \
+  --sandbox workspace-write
+```
+
+Recommended for:
+
+* Long-running implementation tasks
+* Refactoring work
+* Bulk code changes
+* Tasks where the operator intends to step away from the terminal
+
+---
+
+## Direct Codex Launch
+
+Direct execution remains available:
+
+```bash
+codex
+```
+
+Direct execution bypasses AI Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
+
+---
+
+# Standard Workflow
+
+## Navigate to a Repository
+
+```bash
+cd ~/agent-workspace/<ORG>/codex/repos/<REPO>
+```
+
+Verify repository status:
+
+```bash
+git status
+```
+
+---
+
+## Start Interactive Work
+
+```bash
+acp-codex-interactive
+```
+
+---
+
+## Start Unattended Work
+
+```bash
+acp-codex-auto
+```
+
+---
+
+## Resume Previous Session
+
+Resume the most recent session:
+
+```bash
+codex resume --last
+```
+
+Resume from the session picker:
+
+```bash
+codex resume
+```
+
+Codex restores the previous conversation context and workspace state.
+
+---
+
+# Working Directory Control
+
+Launch Codex against a specific directory:
+
+```bash
+codex --cd /path/to/repository
+```
+
+Example:
+
+```bash
+codex --cd ~/agent-workspace/rengr/codex/repos/registration-provider-service
+```
+
+---
+
+# Sandbox Modes
+
+Available sandbox modes can be viewed with:
+
+```bash
+codex --help
 ```
 
 Common modes:
 
-- read-only
-- workspace-write
-- danger-full-access
-
-## Recommended Daily Workflow
-
-### Start New Work
-
-```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
-codex --profile agent --sandbox danger-full-access --cd .
+```text
+read-only
+workspace-write
+danger-full-access
 ```
 
-### Resume Yesterday's Work
+The AI Control Plane standard uses:
+
+```text
+workspace-write
+```
+
+for both interactive and unattended operation.
+
+---
+
+# Approval Modes
+
+Available approval policies:
+
+```text
+untrusted
+on-request
+never
+```
+
+Examples:
+
+Interactive:
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
+codex --ask-for-approval on-request
+```
+
+Unattended:
+
+```bash
+codex --ask-for-approval never
+```
+
+The AI Control Plane wrapper automatically selects unattended mode when using:
+
+```bash
+acp-codex-auto
+```
+
+---
+
+# Repository Verification
+
+Useful diagnostics:
+
+```bash
+whoami
+pwd
+git status --short --branch
+```
+
+Verify workspace write access:
+
+```bash
+touch write-test
+rm write-test
+```
+
+---
+
+# Configuration
+
+Configuration file:
+
+```text
+~/.codex/config.toml
+```
+
+Example:
+
+```toml
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = true
+```
+
+The AI Control Plane does not require Codex profiles.
+
+Profile-specific configuration files such as:
+
+```text
+~/.codex/agent.config.toml
+```
+
+are not required by the current standard.
+
+---
+
+# Update Codex
+
+Verify version:
+
+```bash
+codex --version
+```
+
+Update from the operator account:
+
+```bash
+sudo npm update -g @openai/codex
+```
+
+Verify installation:
+
+```bash
+which codex
+codex --version
+```
+
+Expected:
+
+```text
+/usr/bin/codex
+```
+
+---
+
+# Recommended Daily Workflow
+
+## Start New Interactive Work
+
+```bash
+cd ~/agent-workspace/<ORG>/codex/repos/<REPO>
+
+acp-codex-interactive
+```
+
+## Start New Unattended Work
+
+```bash
+cd ~/agent-workspace/<ORG>/codex/repos/<REPO>
+
+acp-codex-auto
+```
+
+## Resume Previous Work
+
+```bash
+cd ~/agent-workspace/<ORG>/codex/repos/<REPO>
+
 codex resume --last
 ```
 
-### Choose a Prior Session
+## Review Repository State
 
 ```bash
-cd ~/agent-workspace/m1systems/codex/repos/<REPO>
-codex resume
+git status
+git log --oneline -10
 ```
 
-## Update Codex
+---
 
-From the system operator account:
+# Summary
 
-```bash
-sudo npm install -g @openai/codex
-codex --version
+The preferred AI Control Plane workflow is:
+
+```text
+Interactive work:
+  acp-codex-interactive
+
+Unattended work:
+  acp-codex-auto
+
+Resume work:
+  codex resume --last
 ```
+
+Both ACP launchers enforce repository guardrails before allowing agent execution.

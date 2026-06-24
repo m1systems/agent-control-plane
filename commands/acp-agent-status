@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Codex:"
+codex --version
+
+echo
+echo "Claude:"
+claude --version
+
+echo
+echo "Node:"
+node --version

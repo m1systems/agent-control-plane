@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cat <<'EOF'
+AI Control Plane Commands
+
+Core:
+  acp-help
+      Show this help.
+
+  acp-sync
+      Sync ACP repo commands/scripts into system command locations.
+
+  acp-verify
+      Verify runtime, tools, paths, and control plane prerequisites.
+
+Agent launchers:
+  acp-agent-guard
+      Shared guardrail check used by agent launchers.
+      Requires Git repo, non-main/master branch, non-detached HEAD.
+
+  acp-agent-status
+      Show installed agent/runtime versions.
+
+  acp-codex-interactive
+      Launch Codex interactively with ACP guardrails.
+
+  acp-codex-auto
+      Launch Codex unattended with ACP guardrails.
+
+  acp-claude-interactive
+      Launch Claude Code interactively with ACP guardrails.
+
+  acp-claude-auto
+      Launch Claude Code unattended with ACP guardrails.
+
+Provisioning:
+  acp-provision-user
+      Provision a Linux user for the ACP model.
+
+  acp-grant-agent-repo-access
+      Grant Bitbucket repository access to an agent group/user.
+
+OpenClaw:
+  acp-configure-openclaw
+      Configure OpenClaw service/runtime settings.
+
+Typical workflow:
+  cd ~/agent-workspace/<ORG>/<AGENT>/repos/<REPO>
+  git checkout -b feature/my-work
+
+  acp-codex-interactive
+  acp-codex-auto
+  acp-claude-interactive
+  acp-claude-auto
+
+Notes:
+  Interactive = operator present.
+  Auto        = unattended execution.
+  Both modes use ACP guardrails.
+
+EOF

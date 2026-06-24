@@ -120,7 +120,6 @@ SSH_HOST="bitbucket_${ORG}_${AGENT}"
 
 CODEX_DIR="${HOME}/.codex"
 CODEX_CONFIG="${CODEX_DIR}/config.toml"
-CODEX_AGENT_CONFIG="${CODEX_DIR}/agent.config.toml"
 
 GITIGNORE_GLOBAL="${HOME}/.gitignore_global"
 
@@ -128,8 +127,8 @@ log "Configuring Codex user state..."
 mkdir -p "$CODEX_DIR"
 chmod 700 "$CODEX_DIR"
 
-# Newer Codex versions reject legacy profile selectors/tables in config.toml.
-# Keep the base config in config.toml and the agent profile in agent.config.toml.
+# Newer Codex versions reject legacy inline profile selectors/tables in config.toml.
+# Keep only the base Codex config; auto mode is launched through acp-codex-auto.
 if [[ -f "$CODEX_CONFIG" ]] && grep -Eq '^[[:space:]]*profile[[:space:]]*=|^[[:space:]]*\[profiles\.' "$CODEX_CONFIG"; then
   BACKUP_PATH="${CODEX_CONFIG}.legacy.$(date +%Y%m%d%H%M%S).bak"
   cp "$CODEX_CONFIG" "$BACKUP_PATH"
@@ -146,12 +145,6 @@ EOF
 chmod 600 "$CODEX_CONFIG"
 log "Wrote Codex base config: $CODEX_CONFIG"
 
-cat > "$CODEX_AGENT_CONFIG" <<'EOF'
-approval_policy = "on-request"
-sandbox_mode = "workspace-write"
-EOF
-chmod 600 "$CODEX_AGENT_CONFIG"
-log "Wrote Codex agent profile config: $CODEX_AGENT_CONFIG"
 
 log "Configuring SSH..."
 mkdir -p "$SSH_DIR"
@@ -208,7 +201,6 @@ log "Validating user environment..."
 [[ -f "$SSH_KEY" ]] || fail "SSH private key missing: $SSH_KEY"
 [[ -f "${SSH_KEY}.pub" ]] || fail "SSH public key missing: ${SSH_KEY}.pub"
 [[ -f "$CODEX_CONFIG" ]] || fail "Codex config missing: $CODEX_CONFIG"
-[[ -f "$CODEX_AGENT_CONFIG" ]] || fail "Codex agent profile config missing: $CODEX_AGENT_CONFIG"
 
 command_exists git || fail "git missing"
 command_exists ssh || fail "ssh missing"
@@ -232,9 +224,6 @@ SSH public key:
 Codex base config:
   ${CODEX_CONFIG}
 
-Codex agent profile config:
-  ${CODEX_AGENT_CONFIG}
-
 Next steps:
 
 1. Add SSH key to Bitbucket:
@@ -249,9 +238,13 @@ Next steps:
 4. Clone repos using:
    git clone git@${SSH_HOST}:${ORG}/<REPO>.git
 
-5. Run Codex with the agent profile:
+5. Run Codex normally:
    cd ${REPOS_DIR}/<REPO>
-   codex --profile agent
+   codex
+
+6. Run Codex unattended through ACP guardrails:
+   cd ${REPOS_DIR}/<REPO>
+   acp-codex-auto
 
 
 NOTE (Remote Usage):

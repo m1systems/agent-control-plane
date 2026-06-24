@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+acp-agent-guard
+
+exec codex \
+    --ask-for-approval never \
+    --sandbox workspace-write \
+    "$@"

@@ -1,121 +1,333 @@
-# Claude Code Launch and Resume Reference
+# Claude Code Reference
 
-This document summarizes the command-line workflow used to run Claude Code against Git repositories, along with instructions for resuming previous sessions.
+This document summarizes the standard workflow for running Claude Code within the AI Control Plane.
 
-## Start a New Session
+## Overview
 
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude
-```
+Claude Code is installed system-wide and executes under the current Linux user identity.
 
-Claude Code runs in the current working directory and can inspect/edit files from that repository.
-
-## Resume the Most Recent Session
-
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude --continue
-```
-
-`--continue` resumes the most recent session for the current directory.
-
-## Resume from a Session Picker
-
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude --resume
-```
-
-`--resume` opens the session picker.
-
-## Resume a Named Session
-
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude --resume <session-name>
-```
-
-Sessions can be resumed directly by name.
-
-## Resume from Inside Claude Code
-
-Inside an active Claude Code session:
+Expected installation:
 
 ```text
-/resume
+/usr/bin/claude
 ```
 
-This opens the interactive resume picker from within Claude Code.
-
-## Optional: Name a Session at Startup
-
-```bash
-claude -n auth-refactor
-```
-
-You can also rename during a session:
-
-```text
-/rename auth-refactor
-```
-
-## Verify Repository Write Access
-
-```bash
-whoami
-pwd
-git status --short --branch
-touch write-test && rm write-test
-touch .git/write-test && rm .git/write-test
-```
-
-## Claude Code Configuration Directory
-
-Location:
+User configuration is stored in:
 
 ```text
 ~/.claude/
 ```
 
-Typical config file:
+The AI Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Claude Code.
+
+---
+
+# ACP Claude Launchers
+
+## acp-claude-interactive
+
+Launch Claude Code using normal interactive permissions while enforcing AI Control Plane guardrails.
+
+```bash
+acp-claude-interactive
+```
+
+Guardrails:
+
+* Must be inside a Git repository
+* Must not be on `main`
+* Must not be on `master`
+* Must not be in detached HEAD state
+* Warns when `AGENTS.md` is missing
+
+Behavior:
+
+* Uses the user's configured Claude settings
+* Permission prompts occur normally
+* Standard interactive workflow
+
+Recommended for:
+
+* Daily supervised agent work
+* Architecture and design discussions
+* Code reviews
+* Investigative and troubleshooting work
+
+---
+
+## acp-claude-auto
+
+Launch Claude Code in unattended mode.
+
+```bash
+acp-claude-auto
+```
+
+Guardrails:
+
+* Must be inside a Git repository
+* Must not be on `main`
+* Must not be on `master`
+* Must not be in detached HEAD state
+* Warns when `AGENTS.md` is missing
+
+Behavior:
+
+* Permission checks bypassed
+* Intended for externally governed AI Control Plane environments
+
+Equivalent Claude Code options:
+
+```bash
+claude --dangerously-skip-permissions
+```
+
+Recommended for:
+
+* Long-running implementation tasks
+* Bulk code changes
+* Refactoring work
+* Tasks where the operator intends to step away from the terminal
+
+---
+
+## Direct Claude Launch
+
+Direct execution remains available:
+
+```bash
+claude
+```
+
+Direct execution bypasses AI Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
+
+---
+
+# Standard Workflow
+
+## Navigate to a Repository
+
+```bash
+cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
+```
+
+Verify repository status:
+
+```bash
+git status
+```
+
+---
+
+## Start Interactive Work
+
+```bash
+acp-claude-interactive
+```
+
+---
+
+## Start Unattended Work
+
+```bash
+acp-claude-auto
+```
+
+---
+
+# Resume Previous Session
+
+Resume the most recent session:
+
+```bash
+claude --continue
+```
+
+Resume from the session picker:
+
+```bash
+claude --resume
+```
+
+Resume a specific session:
+
+```bash
+claude --resume <session-name>
+```
+
+Resume from inside Claude Code:
+
+```text
+/resume
+```
+
+---
+
+# Session Naming
+
+Create a named session:
+
+```bash
+claude --name auth-refactor
+```
+
+Short form:
+
+```bash
+claude -n auth-refactor
+```
+
+Rename from inside a session:
+
+```text
+/rename auth-refactor
+```
+
+---
+
+# Permission Modes
+
+Available permission modes:
+
+```bash
+claude --help
+```
+
+Examples include:
+
+```text
+default
+acceptEdits
+auto
+dontAsk
+bypassPermissions
+plan
+```
+
+For unattended operation, the AI Control Plane wrapper uses:
+
+```bash
+claude --dangerously-skip-permissions
+```
+
+through `acp-claude-auto`.
+
+---
+
+# Repository Verification
+
+Useful diagnostics:
+
+```bash
+whoami
+pwd
+git status --short --branch
+```
+
+Verify workspace write access:
+
+```bash
+touch write-test
+rm write-test
+```
+
+---
+
+# Configuration
+
+Configuration directory:
+
+```text
+~/.claude/
+```
+
+Typical configuration file:
 
 ```text
 ~/.claude/settings.json
 ```
 
-## Recommended Daily Workflow
+Claude Code also supports additional settings and command-line overrides.
 
-### Start New Work
+---
 
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude
-```
+# Update Claude Code
 
-### Resume Yesterday's Work
+Verify version:
 
 ```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude --continue
-```
-
-### Choose a Prior Session
-
-```bash
-cd ~/agent-workspace/m1systems/claude/repos/<REPO>
-claude --resume
-```
-
-## Update Claude Code
-
-From the system operator account:
-
-```bash
-sudo npm install -g @anthropic-ai/claude-code
 claude --version
 ```
 
-## Notes
+Update from the operator account:
 
-Claude Code session history is tied to project directories and local transcript storage.
+```bash
+sudo npm update -g @anthropic-ai/claude-code
+```
+
+Verify installation:
+
+```bash
+which claude
+claude --version
+```
+
+Expected:
+
+```text
+/usr/bin/claude
+```
+
+---
+
+# Recommended Daily Workflow
+
+## Start New Interactive Work
+
+```bash
+cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
+
+acp-claude-interactive
+```
+
+## Start New Unattended Work
+
+```bash
+cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
+
+acp-claude-auto
+```
+
+## Resume Previous Work
+
+```bash
+cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
+
+claude --continue
+```
+
+## Review Repository State
+
+```bash
+git status
+git log --oneline -10
+```
+
+---
+
+# Summary
+
+The preferred AI Control Plane workflow is:
+
+```text
+Interactive work:
+  acp-claude-interactive
+
+Unattended work:
+  acp-claude-auto
+
+Resume work:
+  claude --continue
+```
+
+Both ACP launchers enforce repository guardrails before allowing agent execution.

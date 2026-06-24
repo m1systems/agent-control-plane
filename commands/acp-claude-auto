@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+acp-agent-guard
+
+exec claude \
+    --dangerously-skip-permissions \
+    "$@"
