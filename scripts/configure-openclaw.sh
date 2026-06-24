@@ -86,16 +86,30 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
-install_openclaw_plugin_if_missing() {
-  local plugin_name="$1"
-  local package_name="$2"
+install_openclaw_plugin() {
+  local package_name="$1"
 
-  echo "Ensuring OpenClaw plugin is installed: ${plugin_name}"
+  echo "Installing OpenClaw plugin if needed: ${package_name}"
 
-  if sudo -u "${OPENCLAW_USER}" -H env HOME="${OPENCLAW_HOME}"     openclaw plugins list 2>/dev/null | grep -Eq "(^|[[:space:]])${plugin_name}([[:space:]]|$)"; then
-    echo "OpenClaw plugin already installed: ${plugin_name}"
-  else
-    sudo -u "${OPENCLAW_USER}" -H env HOME="${OPENCLAW_HOME}"       openclaw plugins install "${package_name}"
+  set +e
+  output="$(
+    sudo -u "${OPENCLAW_USER}" -H env HOME="${OPENCLAW_HOME}" \
+      AWS_PROFILE="${AWS_PROFILE}" \
+      AWS_REGION="${AWS_REGION}" \
+      openclaw plugins install "${package_name}" 2>&1
+  )"
+  status=$?
+  set -e
+
+  echo "${output}"
+
+  if [[ "${status}" -ne 0 ]]; then
+    if echo "${output}" | grep -Eiq 'already installed|already exists|is installed'; then
+      echo "OpenClaw plugin already installed: ${package_name}"
+    else
+      echo "ERROR: Failed to install OpenClaw plugin: ${package_name}" >&2
+      exit "${status}"
+    fi
   fi
 }
 
@@ -115,8 +129,8 @@ if ! jq -e '.gateway.mode' "${OPENCLAW_CONFIG}" >/dev/null; then
 fi
 
 echo "Installing required OpenClaw external plugins..."
-install_openclaw_plugin_if_missing "amazon-bedrock" "@openclaw/amazon-bedrock-provider"
-install_openclaw_plugin_if_missing "brave" "@openclaw/brave-plugin"
+install_openclaw_plugin "@openclaw/amazon-bedrock-provider"
+install_openclaw_plugin "@openclaw/brave-plugin"
 
 BEDROCK_MODEL="amazon-bedrock/eu.anthropic.claude-sonnet-4-6"
 BEDROCK_PROVIDER_MODEL="eu.anthropic.claude-sonnet-4-6"
