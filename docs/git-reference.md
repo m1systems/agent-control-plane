@@ -70,7 +70,7 @@ git add .
 # 💾 4. Commit Changes
 
 ```bash
-git commit -m "feat: add LUFS normalization support"
+git commit -m "feat: add feature etc."
 ```
 
 Common prefixes:

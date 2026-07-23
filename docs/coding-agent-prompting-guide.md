@@ -30,10 +30,15 @@ Every implementation prompt should begin with an activation block.
 
 Before beginning:
 
-1. Read AGENTS.md.
-2. Follow AGENTS.md.
+1. Read `AGENTS.md`.
+2. Follow `AGENTS.md` as the repository operating contract.
 3. This is an implementation task.
-4. AGENTS.md completion requirements apply.
+4. The task is not complete after code changes and validation alone.
+5. Unless prevented by a documented validation failure, authentication failure, or repository-state problem, you must:
+   * commit all task-related changes;
+   * push the currently checked-out branch; and
+   * include the branch name and commit hash in the final report.
+6. Do not leave successfully completed work only in the local working tree.
 
 ---
 

@@ -167,40 +167,52 @@ Do not attempt creative recovery actions unless explicitly instructed.
 
 When work is complete, report:
 
-- Summary of changes
-- Files modified
-- Branch name
-- Commit hash (if committed)
-- Validation performed
-- Outstanding concerns or follow-up recommendations
+* Summary of changes
+* Files modified
+* Branch name
+* Commit hash
+* Push result
+* Validation performed
+* Outstanding concerns or follow-up recommendations
+
+If committing or pushing was prevented, report the exact blocking condition instead of claiming completion.
 
 ---
 
 ## Definition of Done
 
-A task is complete when:
+A task is complete only when:
 
-- Requested implementation is finished
-- Changes remain within scope
-- Applicable validation has been attempted
-- Changes are committed
-- Changes are pushed to the current working branch
-- Final report is provided
+* Requested implementation is finished
+* Changes remain within scope
+* Applicable validation has been attempted successfully
+* All task-related changes are committed
+* The commit is pushed to the currently assigned working branch
+* The final report is provided
+
+Implementation and validation without commit and push do not constitute completion.
 
 ---
 
-## Commit and Push Policy
+## Mandatory Commit and Push Policy
 
-When a task is complete and validation has been attempted:
+After implementation is complete and validation succeeds, the agent MUST:
 
-- Commit the completed work
-- Push the current working branch
-- Do not leave completed work only in the local working tree
+1. Review the working tree and confirm that only task-related changes are present.
+2. Commit all task-related changes using a focused commit message.
+3. Push the currently checked-out branch.
+4. Verify and report the resulting commit hash and push result.
+
+The agent MUST NOT stop after modifying files or running validation.
 
 Exceptions:
-- The user explicitly instructs otherwise
-- Validation failures prevent completion
-- Repository permissions prevent push
+
+* The user explicitly instructs the agent not to commit or push.
+* Validation failures prevent the task from being completed.
+* Authentication or repository permissions prevent commit or push.
+* Repository state is inconsistent or unsafe.
+
+When an exception occurs, the agent must stop, preserve the working tree, and report the exact blocker.
 
 ---
 
