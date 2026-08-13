@@ -43,6 +43,12 @@ Example:
 git checkout -b feature/add-audio-normalization
 ```
 
+Optionally set the upstream tracking relationship so it doesn't need to be done later:
+
+```
+git push -u origin HEAD
+```
+
 ---
 
 # ✍️ 3. Make Changes & Stage Files
