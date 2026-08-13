@@ -173,6 +173,8 @@ check_command git
 check_command jq
 check_command node
 check_command npm
+check_command uv
+check_command uvx
 check_command openclaw
 check_command codex
 check_command claude
@@ -183,6 +185,8 @@ check_command dotnet
 NODE_PATH="$(command -v node || true)"
 NPM_PATH="$(command -v npm || true)"
 NPM_PREFIX="$(npm config get prefix 2>/dev/null || true)"
+UV_PATH="$(command -v uv || true)"
+UVX_PATH="$(command -v uvx || true)"
 
 if [[ "$NODE_PATH" == "/usr/bin/node" ]]; then
   pass "node resolves to /usr/bin/node"
@@ -200,6 +204,18 @@ if [[ "$NPM_PREFIX" == "/usr" ]]; then
   pass "npm prefix is /usr"
 else
   fail "npm prefix is ${NPM_PREFIX:-missing}, expected /usr"
+fi
+
+if [[ "$UV_PATH" == "/usr/local/bin/uv" ]]; then
+  pass "uv resolves to /usr/local/bin/uv"
+else
+  fail "uv resolves to ${UV_PATH:-missing}, expected /usr/local/bin/uv"
+fi
+
+if [[ "$UVX_PATH" == "/usr/local/bin/uvx" ]]; then
+  pass "uvx resolves to /usr/local/bin/uvx"
+else
+  fail "uvx resolves to ${UVX_PATH:-missing}, expected /usr/local/bin/uvx"
 fi
 
 section "OPENCLAW SERVICE"

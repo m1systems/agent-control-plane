@@ -13,7 +13,7 @@ fi
 cd "${REPO_ROOT}"
 
 echo
-echo "RES AI Control Plane Bootstrap"
+echo "RES Agent Control Plane Bootstrap"
 echo
 
 if [[ ! -f "${ACP_SYNC_SOURCE}" ]]; then
@@ -25,6 +25,7 @@ echo "Running initial package/runtime installation..."
 bash ./scripts/install-apt-packages.sh
 bash ./scripts/install-dotnet.sh
 bash ./scripts/install-runtime.sh
+bash ./scripts/install-uv.sh
 bash ./scripts/install-agent-clis.sh
 
 echo
