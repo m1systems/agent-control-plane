@@ -1,8 +1,8 @@
-# AI Control Plane Appliance Tooling Model
+# Agent Control Plane Appliance Tooling Model
 
 ## Overview
 
-The RES AI Control Plane appliance uses a two-layer tooling model:
+The RES Agent Control Plane appliance uses a two-layer tooling model:
 
 1. A source-controlled Git repository
 2. A deployed runtime tooling copy

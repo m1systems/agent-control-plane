@@ -2,7 +2,7 @@
 
 ## Appliance Purpose
 
-Dedicated Ubuntu-based AI Control Plane appliance for RES.
+Dedicated Ubuntu-based Agent Control Plane appliance for RES.
 
 ## Hardware
 

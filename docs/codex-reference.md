@@ -1,6 +1,6 @@
 # Codex Reference
 
-This document summarizes the standard workflow for running Codex within the AI Control Plane.
+This document summarizes the standard workflow for running Codex within the Agent Control Plane.
 
 ## Overview
 
@@ -28,7 +28,7 @@ sandbox_mode = "workspace-write"
 network_access = true
 ```
 
-The AI Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Codex.
+The Agent Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Codex.
 
 ---
 
@@ -36,7 +36,7 @@ The AI Control Plane provides wrapper commands that enforce repository governanc
 
 ## acp-codex-interactive
 
-Launch Codex using the user's configured settings while enforcing AI Control Plane guardrails.
+Launch Codex using the user's configured settings while enforcing Agent Control Plane guardrails.
 
 ```bash
 acp-codex-interactive
@@ -111,7 +111,7 @@ Direct execution remains available:
 codex
 ```
 
-Direct execution bypasses AI Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
+Direct execution bypasses Agent Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
 
 ---
 
@@ -197,7 +197,7 @@ workspace-write
 danger-full-access
 ```
 
-The AI Control Plane standard uses:
+The Agent Control Plane standard uses:
 
 ```text
 workspace-write
@@ -231,7 +231,7 @@ Unattended:
 codex --ask-for-approval never
 ```
 
-The AI Control Plane wrapper automatically selects unattended mode when using:
+The Agent Control Plane wrapper automatically selects unattended mode when using:
 
 ```bash
 acp-codex-auto
@@ -276,7 +276,7 @@ sandbox_mode = "workspace-write"
 network_access = true
 ```
 
-The AI Control Plane does not require Codex profiles.
+The Agent Control Plane does not require Codex profiles.
 
 Profile-specific configuration files such as:
 
@@ -354,7 +354,7 @@ git log --oneline -10
 
 # Summary
 
-The preferred AI Control Plane workflow is:
+The preferred Agent Control Plane workflow is:
 
 ```text
 Interactive work:

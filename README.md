@@ -1,6 +1,6 @@
-# RES AI Control Plane Appliance
+# RES Agent Control Plane Appliance
 
-This repository defines the RES AI Control Plane appliance as reproducible infrastructure.
+This repository defines the RES Agent Control Plane appliance as reproducible infrastructure.
 
 A fresh Ubuntu server should be recoverable by:
 

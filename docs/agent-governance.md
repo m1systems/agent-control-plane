@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document describes the governance philosophy used by the AI Control Plane.
+This document describes the governance philosophy used by the Agent Control Plane.
 
 It explains how AI agents are expected to operate, how repositories are protected, and why critical controls are implemented through infrastructure rather than trust in instruction-following.
 
@@ -14,7 +14,7 @@ Operational rules belong in the repository's `AGENTS.md` file.
 
 # Core Principle
 
-The AI Control Plane is built around a simple assumption:
+The Agent Control Plane is built around a simple assumption:
 
 > Agents are capable, but not infallible.
 
@@ -42,7 +42,7 @@ The same principle applies to AI agents.
 
 # Human Responsibility vs Agent Responsibility
 
-The AI Control Plane intentionally separates responsibilities.
+The Agent Control Plane intentionally separates responsibilities.
 
 ## Human Responsibilities
 
@@ -164,7 +164,7 @@ This layer assumes earlier controls may fail.
 
 # Governance Incident: Branch Creation Failure
 
-During development of the AI Control Plane, an agent repeatedly failed to comply with repository branch creation procedures.
+During development of the Agent Control Plane, an agent repeatedly failed to comply with repository branch creation procedures.
 
 The repository contained instructions requiring:
 
@@ -210,7 +210,7 @@ The solution was to improve governance design.
 
 # Preferred Repository Workflow
 
-The AI Control Plane prefers the following workflow.
+The Agent Control Plane prefers the following workflow.
 
 ## Operator Actions
 
@@ -269,7 +269,7 @@ Reducing responsibility reduces failure modes.
 
 # Design Philosophy
 
-The AI Control Plane is not designed around trusting agents.
+The Agent Control Plane is not designed around trusting agents.
 
 It is designed around controlling risk.
 
@@ -340,7 +340,7 @@ This moves governance from policy into infrastructure.
 
 # Summary
 
-The AI Control Plane governance model can be summarized as:
+The Agent Control Plane governance model can be summarized as:
 
 ```text
 Humans establish the operating envelope.

@@ -1,6 +1,6 @@
 # Claude Code Reference
 
-This document summarizes the standard workflow for running Claude Code within the AI Control Plane.
+This document summarizes the standard workflow for running Claude Code within the Agent Control Plane.
 
 ## Overview
 
@@ -18,7 +18,7 @@ User configuration is stored in:
 ~/.claude/
 ```
 
-The AI Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Claude Code.
+The Agent Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Claude Code.
 
 ---
 
@@ -26,7 +26,7 @@ The AI Control Plane provides wrapper commands that enforce repository governanc
 
 ## acp-claude-interactive
 
-Launch Claude Code using normal interactive permissions while enforcing AI Control Plane guardrails.
+Launch Claude Code using normal interactive permissions while enforcing Agent Control Plane guardrails.
 
 ```bash
 acp-claude-interactive
@@ -74,7 +74,7 @@ Guardrails:
 Behavior:
 
 * Permission checks bypassed
-* Intended for externally governed AI Control Plane environments
+* Intended for externally governed Agent Control Plane environments
 
 Equivalent Claude Code options:
 
@@ -99,7 +99,7 @@ Direct execution remains available:
 claude
 ```
 
-Direct execution bypasses AI Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
+Direct execution bypasses Agent Control Plane guardrails and should generally be reserved for troubleshooting or advanced usage.
 
 ---
 
@@ -204,7 +204,7 @@ bypassPermissions
 plan
 ```
 
-For unattended operation, the AI Control Plane wrapper uses:
+For unattended operation, the Agent Control Plane wrapper uses:
 
 ```bash
 claude --dangerously-skip-permissions
@@ -317,7 +317,7 @@ git log --oneline -10
 
 # Summary
 
-The preferred AI Control Plane workflow is:
+The preferred Agent Control Plane workflow is:
 
 ```text
 Interactive work:

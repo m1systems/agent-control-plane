@@ -78,7 +78,7 @@ validate_username() {
 }
 
 echo
-echo "AI Control Plane User Provisioning"
+echo "Agent Control Plane User Provisioning"
 echo
 
 USERNAME="$(prompt_required "Enter Linux username")"
@@ -107,7 +107,7 @@ if [[ "$CREATE_USER" == "true" ]]; then
   useradd \
     --create-home \
     --shell /bin/bash \
-    --comment "${FULL_NAME:-AI Control Plane user}" \
+    --comment "${FULL_NAME:-Agent Control Plane user}" \
     "$USERNAME"
 
   echo "${USERNAME}:${PASSWORD}" | chpasswd

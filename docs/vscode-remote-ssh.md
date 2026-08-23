@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes how to configure Visual Studio Code Remote-SSH to connect to a Linux AI control plane server and run coding agents such as Codex and Claude Code directly on the remote system.
+This document describes how to configure Visual Studio Code Remote-SSH to connect to a Linux Agent control plane server and run coding agents such as Codex and Claude Code directly on the remote system.
 
 The goal is to use the workstation only as a development interface while all agent execution, Git operations, authentication, and repository access occur on the Linux server.
 
@@ -19,7 +19,7 @@ Workstation
            │ SSH
            ▼
 
-AI Control Plane Server
+Agent Control Plane Server
 ┌─────────────────────────────┐
 │ Linux User                  │
 │   ~/.ssh                    │
@@ -56,7 +56,7 @@ Example workspace:
 /home/<USER>/agent-workspace/
 ```
 
-The server should follow the AI Control Plane runtime standard:
+The server should follow the Agent Control Plane runtime standard:
 
 ```text
 /usr/bin/node
@@ -249,7 +249,7 @@ cd ~/agent-workspace/<ORG>/<AGENT>/repos
 git clone git@bitbucket_<ORG>_<AGENT>:<ORG>/<REPO>.git
 ```
 
-This SSH alias pattern matches the AI Control Plane repository access model.
+This SSH alias pattern matches the Agent Control Plane repository access model.
 
 ---
 
@@ -284,7 +284,7 @@ No Bitbucket keys are required on developer workstations.
 
 Workstations become thin clients.
 
-The AI Control Plane server becomes the single source of truth for:
+The Agent Control Plane server becomes the single source of truth for:
 
 * repositories
 * agent configuration
@@ -336,7 +336,7 @@ and ensure the correct Bitbucket public key is installed.
 
 # Summary
 
-VS Code Remote-SSH allows developers to use a local editor while running Codex and Claude Code entirely on the AI Control Plane server.
+VS Code Remote-SSH allows developers to use a local editor while running Codex and Claude Code entirely on the Agent Control Plane server.
 
 This model provides:
 

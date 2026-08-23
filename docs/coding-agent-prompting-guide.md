@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the preferred prompting methodology for coding agents operating within the AI Control Plane.
+This document defines the preferred prompting methodology for coding agents operating within the Agent Control Plane.
 
 The goal is to minimize governance failures while allowing agents to focus on implementation work.
 

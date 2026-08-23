@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cat <<'EOF'
-AI Control Plane Commands
+Agent Control Plane Commands
 
 Core:
   acp-help

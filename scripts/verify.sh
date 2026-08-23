@@ -311,4 +311,4 @@ if [[ "$FAIL_COUNT" -gt 0 ]]; then
   exit 1
 fi
 
-echo "AI Control Plane verification complete."
+echo "Agent Control Plane verification complete."

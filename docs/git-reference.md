@@ -1,4 +1,4 @@
-# 📘 Git Reference Guide for AI Control Plane (Agents & Users)
+# 📘 Git Reference Guide for Agent Control Plane (Agents & Users)
 
 This document covers the **standard Git workflow** for working inside your agent workspace:
 
