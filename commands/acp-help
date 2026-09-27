@@ -28,6 +28,9 @@ Agent launchers:
   acp-codex-auto
       Launch Codex unattended with ACP guardrails.
 
+  acp-codex-api-login
+      Sign in as a Codex user with a metered OpenAI Platform API key.
+
   acp-claude-interactive
       Launch Claude Code interactively with ACP guardrails.
 

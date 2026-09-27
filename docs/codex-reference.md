@@ -23,12 +23,48 @@ Typical configuration:
 ```toml
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+forced_login_method = "api"
+cli_auth_credentials_store = "file"
 
 [sandbox_workspace_write]
 network_access = true
 ```
 
 The Agent Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Codex.
+
+---
+
+## API key authentication
+
+ACP Codex uses a metered OpenAI Platform project API key. Provision the Linux
+user first, then run this command **as that user** from an interactive terminal:
+
+```bash
+acp-codex-api-login
+codex login status
+```
+
+For an existing seat-based installation, run `sudo acp-sync` after updating the
+ACP repository. Its verification step will report a missing API login until the
+Codex user runs the command above. Then run `sudo acp-verify` again.
+
+The login command reads the key without terminal echo, clears any prior ChatGPT
+seat login, and passes the key to `codex login --with-api-key` on standard input.
+The status command must report API key authentication. Neither the key nor the
+credential cache belongs in Git, shell history, or `AGENTS.md`.
+
+Codex saves the credential in `~/.codex/auth.json` (mode 600). Treat that file
+as a secret in appliance backups. After a rebuild, restore that user's private
+Codex state or run `acp-codex-api-login` again. To rotate the key, create a new
+project key, rerun the login command, confirm `codex login status`, and revoke
+the old key in the OpenAI Platform. Use `sudo acp-verify` to check all provisioned
+Codex users without displaying credentials. The CLI reports the authentication
+method; verification does not make a billable model request.
+
+Both ACP launchers use this user-level authentication. The API key is not
+injected into agent processes as a general environment variable, and no
+ChatGPT seat login is needed. Supported local Codex workflows are billed at
+Platform API rates.
 
 ---
 
@@ -271,6 +307,8 @@ Example:
 ```toml
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+forced_login_method = "api"
+cli_auth_credentials_store = "file"
 
 [sandbox_workspace_write]
 network_access = true

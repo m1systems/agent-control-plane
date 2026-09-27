@@ -138,6 +138,8 @@ fi
 cat > "$CODEX_CONFIG" <<'EOF'
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+forced_login_method = "api"
+cli_auth_credentials_store = "file"
 
 [sandbox_workspace_write]
 network_access = true
@@ -232,8 +234,11 @@ Next steps:
 2. Test SSH:
    ssh -T git@${SSH_HOST}
 
-3. Authenticate Codex:
-   codex
+3. Sign in to Codex with the OpenAI Platform project API key:
+   acp-codex-api-login
+
+   Confirm metered API authentication:
+   codex login status
 
 4. Clone repos using:
    git clone git@${SSH_HOST}:${ORG}/<REPO>.git
@@ -247,20 +252,7 @@ Next steps:
    acp-codex-auto
 
 
-NOTE (Remote Usage):
-
-If you are running this on a remote server over SSH,
-Codex authentication may use a localhost callback and may fail unless
-you forward the port shown during authentication.
-
-SSH with port forwarding:
-
-  ssh -L <PORT>:127.0.0.1:<PORT> ${CURRENT_USER}@<HOST>
-
-Then run:
-
-  codex
-
-Open the login URL in your local browser.
+The API key is stored in Codex's private credential cache under ~/.codex.
+Back up that private state or repeat acp-codex-api-login after a rebuild.
 
 EOF

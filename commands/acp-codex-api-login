@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+[[ "${EUID}" -ne 0 ]] || fail "Run as the provisioned Codex user, not root."
+[[ -f "${HOME}/.codex/config.toml" ]] || fail "Provision Codex for this user first."
+grep -Eq '^[[:space:]]*forced_login_method[[:space:]]*=[[:space:]]*"api"[[:space:]]*$' "${HOME}/.codex/config.toml" \
+  || fail "Codex is not configured to require API key authentication."
+command -v codex >/dev/null 2>&1 || fail "Codex CLI is missing."
+[[ -r /dev/tty ]] || fail "An interactive terminal is required."
+
+printf 'OpenAI Platform project API key: ' > /dev/tty
+IFS= read -r -s api_key < /dev/tty || fail "Could not read API key."
+printf '\n' > /dev/tty
+[[ -n "$api_key" ]] || fail "API key cannot be empty."
+
+# Remove the previous seat credential so failed API login cannot fall back to it.
+codex logout >/dev/null 2>&1 || true
+printf '%s' "$api_key" | codex login --with-api-key
+unset api_key
+
+status="$(codex login status 2>&1)" || fail "Codex login status check failed."
+if [[ "$status" != *"API key"* ]]; then
+  fail "Codex did not report API key authentication."
+fi
+echo "Codex API key authentication configured for $(whoami)."

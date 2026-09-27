@@ -218,6 +218,45 @@ else
   fail "uvx resolves to ${UVX_PATH:-missing}, expected /usr/local/bin/uvx"
 fi
 
+
+section "CODEX API AUTHENTICATION"
+
+CODEX_USERS=0
+for CODEX_CONFIG in /home/*/.codex/config.toml; do
+  [[ -f "$CODEX_CONFIG" ]] || continue
+  ((CODEX_USERS+=1))
+  CODEX_HOME="$(dirname "$(dirname "$CODEX_CONFIG")")"
+  CODEX_USER="$(stat -c %U "$CODEX_HOME")"
+
+  if grep -Eq '^[[:space:]]*forced_login_method[[:space:]]*=[[:space:]]*"api"[[:space:]]*$' "$CODEX_CONFIG"; then
+    pass "Codex API login required: $CODEX_USER"
+  else
+    fail "Codex API login not required in $CODEX_CONFIG"
+  fi
+
+  if [[ -f "$CODEX_HOME/.codex/auth.json" ]]; then
+    AUTH_OWNER="$(stat -c %U "$CODEX_HOME/.codex/auth.json")"
+    AUTH_MODE="$(stat -c %a "$CODEX_HOME/.codex/auth.json")"
+    if [[ "$AUTH_OWNER" == "$CODEX_USER" && "$AUTH_MODE" == "600" ]]; then
+      pass "Codex credential cache ownership and mode: $CODEX_USER"
+    else
+      fail "Codex credential cache must be owned by $CODEX_USER with mode 600"
+    fi
+  else
+    fail "Codex credential cache missing: $CODEX_USER"
+  fi
+
+  if LOGIN_STATUS="$(sudo -u "$CODEX_USER" -H codex login status 2>&1)" && [[ "$LOGIN_STATUS" == *"API key"* ]]; then
+    pass "Codex using API key: $CODEX_USER"
+  else
+    fail "Codex API key login unavailable: $CODEX_USER"
+  fi
+done
+
+if [[ "$CODEX_USERS" -eq 0 ]]; then
+  warn "No Codex users provisioned under /home"
+fi
+
 section "OPENCLAW SERVICE"
 
 check_service openclaw
