@@ -86,3 +86,11 @@ For details see:
 ```text
 docs/appliance-tooling-model.md
 ```
+
+
+## Claude Code API billing
+
+Claude Code uses per-user Anthropic Console API keys through the ACP launchers.
+After syncing, each Claude user runs `acp-claude-api-login` at their shell prompt.
+See [Claude Code reference](docs/claude-code-reference.md) for migration, key
+storage, billing checks and session launch instructions.

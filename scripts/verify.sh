@@ -150,6 +150,10 @@ check_command acp-configure-openclaw
 check_command acp-provision-user
 check_command acp-grant-agent-repo-access
 check_command acp-verify
+check_command acp-claude-api-login
+check_symlink_target /usr/local/bin/acp-claude-api-login "$RUNTIME_ROOT/commands/acp-claude-api-login"
+check_executable_file "$RUNTIME_ROOT/scripts/claude-api-key.sh"
+check_executable_file "$RUNTIME_ROOT/scripts/claude-api-run.sh"
 
 check_symlink_target \
   /usr/local/bin/acp-configure-openclaw \
@@ -257,6 +261,30 @@ if [[ "$CODEX_USERS" -eq 0 ]]; then
   warn "No Codex users provisioned under /home"
 fi
 
+section "CLAUDE API AUTHENTICATION"
+
+CLAUDE_USERS=0
+for CLAUDE_DIR in /home/*/.claude; do
+  [[ -d "$CLAUDE_DIR" ]] || continue
+  ((CLAUDE_USERS+=1))
+  CLAUDE_USER_HOME="$(dirname "$CLAUDE_DIR")"
+  CLAUDE_USER="$(stat -c %U "$CLAUDE_USER_HOME")"
+  if sudo -u "$CLAUDE_USER" -H "$RUNTIME_ROOT/scripts/claude-api-key.sh" --check >/dev/null 2>&1; then
+    pass "Claude API key local checks: $CLAUDE_USER"
+  else
+    fail "Claude API key missing, invalid, or insecure: $CLAUDE_USER; run acp-claude-api-login as that user"
+  fi
+  if [[ -f "$CLAUDE_DIR/settings.json" ]] &&
+    jq -e --arg helper "$RUNTIME_ROOT/scripts/claude-api-key.sh" \
+      '.apiKeyHelper == $helper and .forceLoginMethod == "console"' \
+      "$CLAUDE_DIR/settings.json" >/dev/null 2>&1; then
+    pass "Claude API helper configured: $CLAUDE_USER"
+  else
+    fail "Claude API helper not configured: $CLAUDE_USER; run acp-claude-api-login as that user"
+  fi
+done
+[[ "$CLAUDE_USERS" -gt 0 ]] || warn "No Claude users provisioned under /home"
+
 section "OPENCLAW SERVICE"
 
 check_service openclaw
@@ -351,3 +379,4 @@ if [[ "$FAIL_COUNT" -gt 0 ]]; then
 fi
 
 echo "Agent Control Plane verification complete."
+

@@ -32,10 +32,13 @@ Agent launchers:
       Sign in as a Codex user with a metered OpenAI Platform API key.
 
   acp-claude-interactive
-      Launch Claude Code interactively with ACP guardrails.
+      Launch Claude Code interactively with ACP guardrails and metered API auth.
 
   acp-claude-auto
-      Launch Claude Code unattended with ACP guardrails.
+      Launch Claude Code unattended with ACP guardrails and metered API auth.
+
+  acp-claude-api-login
+      Store a private, per-user Anthropic API key for Claude Code.
 
 Provisioning:
   acp-provision-user

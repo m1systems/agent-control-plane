@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set +x
+set -euo pipefail
+umask 077
+fail() { echo "ERROR: $*" >&2; exit 1; }
+[[ "${EUID}" -ne 0 ]] || fail "Run as the provisioned Claude user, not root."
+command -v jq >/dev/null || fail "jq is required."
+command -v claude >/dev/null || fail "Claude Code is missing."
+[[ -r /dev/tty ]] || fail "An interactive terminal is required."
+COMMAND_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+HELPER="$(dirname "$COMMAND_DIR")/scripts/claude-api-key.sh"
+[[ -x "$HELPER" ]] || fail "Claude API helper is missing; run sudo acp-sync."
+CLAUDE_DIR="${HOME}/.claude"
+CONFIG="${CLAUDE_DIR}/settings.json"
+KEY_FILE="${CLAUDE_DIR}/acp-api-key"
+[[ ! -L "$CLAUDE_DIR" && ! -L "$CONFIG" && ! -L "$KEY_FILE" ]] || fail "Refusing symlinked Claude configuration or key."
+mkdir -p "$CLAUDE_DIR"
+[[ "$(stat -c %u "$CLAUDE_DIR")" == "$EUID" ]] || fail "Claude directory is not owned by this user."
+chmod 700 "$CLAUDE_DIR"
+if [[ -e "$CONFIG" ]]; then
+  [[ "$(stat -c %u "$CONFIG")" == "$EUID" ]] || fail "Claude settings are not owned by this user."
+  jq -e 'type == "object" and ((.env // {}) | type == "object")' "$CONFIG" >/dev/null || fail "Claude settings must be a JSON object with an object env field."
+fi
+config_tmp="$(mktemp "${CLAUDE_DIR}/settings.XXXXXX")"
+key_tmp="$(mktemp "${CLAUDE_DIR}/key.XXXXXX")"
+trap 'rm -f "$config_tmp" "$key_tmp"; unset api_key' EXIT
+if [[ -f "$CONFIG" ]]; then
+  jq --arg helper "$HELPER" '.apiKeyHelper = $helper | .forceLoginMethod = "console" |
+    del(.env.ANTHROPIC_API_KEY, .env.ANTHROPIC_AUTH_TOKEN, .env.CLAUDE_CODE_OAUTH_TOKEN,
+        .env.ANTHROPIC_BASE_URL, .env.CLAUDE_CODE_USE_BEDROCK,
+        .env.CLAUDE_CODE_USE_VERTEX, .env.CLAUDE_CODE_USE_FOUNDRY)' "$CONFIG" > "$config_tmp"
+else
+  jq -n --arg helper "$HELPER" '{apiKeyHelper: $helper, forceLoginMethod: "console"}' > "$config_tmp"
+fi
+printf 'Anthropic Console workspace API key: ' > /dev/tty
+IFS= read -r -s api_key < /dev/tty || fail "Could not read API key."
+printf '\n' > /dev/tty
+[[ "$api_key" == sk-ant-* && "$api_key" != *[[:space:]]* ]] || fail "Expected an Anthropic API key with no whitespace."
+printf '%s\n' "$api_key" > "$key_tmp"
+unset api_key
+chmod 600 "$key_tmp" "$config_tmp"
+# Replace atomically; unrelated settings and existing session history are preserved.
+mv -f "$key_tmp" "$KEY_FILE"
+mv -f "$config_tmp" "$CONFIG"
+"$HELPER" --check
+echo "Claude API key configured for $(whoami). No API request was made."
+echo "Start with acp-claude-interactive or acp-claude-auto; check /status for API authentication."

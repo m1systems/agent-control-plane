@@ -20,6 +20,66 @@ User configuration is stored in:
 
 The Agent Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Claude Code.
 
+## Metered API Authentication
+
+ACP Claude launchers require a per-Linux-user Anthropic Console API key. Create
+it in the Agent Control Plane workspace in the RES Console organization, then
+run at a **Linux shell prompt**, as the agent user (not ops/root):
+
+```bash
+acp-claude-api-login
+```
+
+The key prompt does not echo input or place the key in shell history. It stores
+`~/.claude/acp-api-key` with mode 600 in a user-owned mode-700 directory. A
+supported `apiKeyHelper` reads it; the secret is never placed in settings JSON
+or command-line arguments. The command merges the helper and `forceLoginMethod`
+into existing user settings, preserving model, permissions and hooks. It removes
+old credential/provider entries from the user settings' `env` block. Existing
+session history and OAuth cache are preserved; ACP launchers select the helper.
+
+The ACP wrappers check the key locally before launching, pin the helper for the
+session, clear inherited credential/provider overrides, and set direct Anthropic
+routing. Missing keys stop execution rather than allowing subscription fallback.
+They reserve `--settings` and `--setting-sources`; use other Claude arguments
+normally. Managed machine policy still takes precedence: resolve any conflicting
+policy with the administrator. Do not configure gateway authentication or
+provider overrides for these ACP sessions.
+
+After deployment, existing users only need the login command above; no workspace
+reprovisioning is required. Start a new process after changing authentication:
+
+```bash
+cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
+acp-claude-interactive
+```
+
+Inside Claude Code, use `/status` to confirm API authentication before beginning
+an implementation pass. A short prompt such as `Reply with exactly OK` is an
+optional live test and incurs API usage. `acp-verify` only checks local key format,
+ownership/modes and helper configuration; it does not prove key validity,
+remaining credits or rate limits, and makes no paid model request.
+
+Rotate the key by running `acp-claude-api-login` again. Keep the key file in the
+private secrets/state backup; it is not part of this repository or runtime sync.
+Direct `claude` reads the user helper but can be overridden by environment or
+project settings; prefer ACP wrappers for controlled billing and repo guardrails.
+This change affects Claude Code only, not OpenClaw's Bedrock configuration.
+
+Deployment from the operator account after bringing this branch into the source:
+
+```bash
+cd /opt/res-ai-control-plane
+sudo acp-sync
+```
+
+The first sync may report Claude authentication failures until existing Claude
+users run `acp-claude-api-login`. Commands are installed before verification.
+Then run `sudo acp-verify` from the operator account.
+
+Official authentication reference:
+https://code.claude.com/docs/en/authentication
+
 ---
 
 # ACP Claude Launchers
@@ -140,19 +200,19 @@ acp-claude-auto
 Resume the most recent session:
 
 ```bash
-claude --continue
+acp-claude-interactive --continue
 ```
 
 Resume from the session picker:
 
 ```bash
-claude --resume
+acp-claude-interactive --resume
 ```
 
 Resume a specific session:
 
 ```bash
-claude --resume <session-name>
+acp-claude-interactive --resume <session-name>
 ```
 
 Resume from inside Claude Code:
@@ -168,13 +228,13 @@ Resume from inside Claude Code:
 Create a named session:
 
 ```bash
-claude --name auth-refactor
+acp-claude-interactive --name auth-refactor
 ```
 
 Short form:
 
 ```bash
-claude -n auth-refactor
+acp-claude-interactive -n auth-refactor
 ```
 
 Rename from inside a session:
@@ -303,7 +363,7 @@ acp-claude-auto
 ```bash
 cd ~/agent-workspace/<ORG>/claude/repos/<REPO>
 
-claude --continue
+acp-claude-interactive --continue
 ```
 
 ## Review Repository State
@@ -327,7 +387,8 @@ Unattended work:
   acp-claude-auto
 
 Resume work:
-  claude --continue
+  acp-claude-interactive --continue
 ```
 
 Both ACP launchers enforce repository guardrails before allowing agent execution.
+

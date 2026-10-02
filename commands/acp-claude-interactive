@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 acp-agent-guard
-
-exec claude "$@"
+COMMAND_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+exec "$(dirname "$COMMAND_DIR")/scripts/claude-api-run.sh" "$@"

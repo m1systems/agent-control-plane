@@ -228,31 +228,21 @@ Next steps:
 2. Test SSH:
    ssh -T git@${SSH_HOST}
 
-3. Authenticate Claude Code:
-   claude
+3. Configure metered Anthropic API authentication (hidden key prompt):
+   acp-claude-api-login
 
 4. Clone repos using:
    git clone git@${SSH_HOST}:${ORG}/<REPO>.git
 
 5. Run Claude Code:
    cd ${REPOS_DIR}/<REPO>
-   claude
+   acp-claude-interactive
 
 
 NOTE (Remote Usage):
 
-If you are running this on a remote server over SSH,
-Claude Code authentication may use a localhost callback and may fail unless
-you forward the port shown during authentication.
-
-SSH with port forwarding:
-
-  ssh -L <PORT>:127.0.0.1:<PORT> ${CURRENT_USER}@<HOST>
-
-Then run:
-
-  claude
-
-Open the login URL in your local browser.
+API key setup works directly over SSH; no browser callback or port forwarding
+is needed. Each Linux user supplies their own key from the Anthropic Console.
+Credentials are private user state and must not be committed to Git.
 
 EOF
