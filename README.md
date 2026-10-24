@@ -1,4 +1,4 @@
-# RES Agent Control Plane Appliance
+# Agent Control Plane Appliance
 
 This repository defines the RES Agent Control Plane appliance as reproducible infrastructure.
 
@@ -31,7 +31,7 @@ Clone the repository to the appliance:
 sudo mkdir -p /opt
 sudo chown ops:ops /opt
 
-git clone git@bitbucket_rengr:rengr/res-ai-control-plane.git \
+git clone git@bitbucket_rengr:rengr/agent-control-plane.git \
   /opt/res-ai-control-plane
 ```
 
