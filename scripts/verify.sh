@@ -8,6 +8,9 @@ OPENCLAW_CONFIG="/home/openclaw/.openclaw/openclaw.json"
 
 EXPECTED_OPENCLAW_PORT="18789"
 
+# Defined as an appliance operator, not an agent identity (config/users.yaml).
+ACP_OPERATOR_ACCOUNT="ops"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -254,9 +257,15 @@ section "CODEX API AUTHENTICATION"
 CODEX_USERS=0
 for CODEX_CONFIG in /home/*/.codex/config.toml; do
   [[ -f "$CODEX_CONFIG" ]] || continue
-  ((CODEX_USERS+=1))
   CODEX_HOME="$(dirname "$(dirname "$CODEX_CONFIG")")"
   CODEX_USER="$(stat -c %U "$CODEX_HOME")"
+
+  if [[ "$CODEX_USER" == "$ACP_OPERATOR_ACCOUNT" ]]; then
+    echo "SKIP  Codex API authentication for appliance operator: $CODEX_USER"
+    continue
+  fi
+
+  ((CODEX_USERS+=1))
 
   if grep -Eq '^[[:space:]]*forced_login_method[[:space:]]*=[[:space:]]*"api"[[:space:]]*$' "$CODEX_CONFIG"; then
     pass "Codex API login required: $CODEX_USER"
@@ -295,6 +304,12 @@ for CLAUDE_DIR in /home/*/.claude; do
   ((CLAUDE_USERS+=1))
   CLAUDE_USER_HOME="$(dirname "$CLAUDE_DIR")"
   CLAUDE_USER="$(stat -c %U "$CLAUDE_USER_HOME")"
+
+  if [[ "$CLAUDE_USER" == "$ACP_OPERATOR_ACCOUNT" ]]; then
+    echo "SKIP  Claude API authentication for appliance operator: $CLAUDE_USER"
+    continue
+  fi
+
   if sudo -u "$CLAUDE_USER" -H "$RUNTIME_ROOT/scripts/claude-api-key.sh" --check >/dev/null 2>&1; then
     pass "Claude API key local checks: $CLAUDE_USER"
   else
