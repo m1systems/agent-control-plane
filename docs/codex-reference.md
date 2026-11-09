@@ -406,3 +406,63 @@ Resume work:
 ```
 
 Both ACP launchers enforce repository guardrails before allowing agent execution.
+
+
+---
+
+## System-wide MCP OAuth callback default
+
+ACP provisions a shared, low-precedence Codex default from the version-controlled
+`config/codex-system.toml` into:
+
+```text
+/etc/codex/config.toml
+```
+
+Initial value:
+
+```toml
+mcp_oauth_callback_port = 43073
+```
+
+The file is owned by `root:root` with mode `0644` so all Linux
+Codex users can read it. `sudo acp-sync` creates the file if absent or
+updates only the managed top-level callback-port key. Other TOML settings and
+comments remain intact. If an existing file has restricted permissions or
+unexpected ownership, deployment fails rather than making possibly private
+settings world-readable. The system file must not contain credentials.
+
+To change the default, edit `config/codex-system.toml` in the
+authoritative ACP repository, commit and deploy the change, then run:
+
+```bash
+sudo acp-sync
+sudo acp-verify
+```
+
+To inspect the effective configuration layers, remember that CLI `--config`
+overrides take priority over trusted project `.codex/config.toml`, selected
+profiles, and `~/.codex/config.toml`; the system file provides only a
+fallback default. An individual user can override it with:
+
+```toml
+mcp_oauth_callback_port = 43100
+```
+
+or use `codex --config mcp_oauth_callback_port=43100 ...` for a
+single invocation. MCP-server-specific `mcp_servers.<name>.oauth.callback_port`
+may also take precedence. ACP does not modify per-user configurations, MCP
+registrations, credentials, or callback URLs as part of this deployment.
+
+**Cognito registration:** the fixed listener port does not independently fix
+the callback URL or callback path. Register the exact URI Codex uses for the
+relevant RES.MCP OAuth client; for a direct loopback callback its host is
+typically `127.0.0.1` and its port is `43073`. Confirm the
+actual redirect path and any per-server callback override during RES.MCP testing.
+
+`acp-verify` checks TOML parsing, the managed value, ownership, mode,
+and the installed Codex CLI's ability to load configuration. It also checks
+that the CLI rejects an invalid numeric port override without making an
+OAuth request. The tagged Codex CLI 0.166.0 source defines
+`mcp_oauth_callback_port` as `Option<u16>`; live host verification is
+still required after deployment.

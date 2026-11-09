@@ -3,6 +3,7 @@ curl
 gnupg
 git
 jq
+python3
 build-essential
 bubblewrap
 ffmpeg

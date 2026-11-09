@@ -185,6 +185,7 @@ check_command claude
 check_command ffmpeg
 check_command ss
 check_command dotnet
+check_command python3
 
 NODE_PATH="$(command -v node || true)"
 NPM_PATH="$(command -v npm || true)"
@@ -222,6 +223,31 @@ else
   fail "uvx resolves to ${UVX_PATH:-missing}, expected /usr/local/bin/uvx"
 fi
 
+
+section "CODEX SYSTEM CONFIGURATION"
+
+if python3 "$RUNTIME_ROOT/scripts/configure-system-codex.py" --check; then
+  pass "System Codex default and root:root/0644 permissions verified"
+else
+  fail "System Codex configuration missing, invalid, or inaccessible"
+fi
+
+# Exercise the actual installed CLI parser without logging in or changing MCP state.
+if command -v codex >/dev/null 2>&1; then
+  if codex mcp list >/dev/null 2>&1; then
+    pass "Installed Codex ($(codex --version)) accepts system configuration"
+  else
+    fail "Installed Codex could not load MCP configuration"
+  fi
+
+  if CODEX_PROBE="$(codex --config 'mcp_oauth_callback_port="not-a-port"' mcp list 2>&1)"; then
+    fail "Installed Codex unexpectedly accepted a noninteger MCP OAuth callback port"
+  elif [[ "$CODEX_PROBE" == *"mcp_oauth_callback_port"* ]]; then
+    pass "Installed Codex validates mcp_oauth_callback_port as a numeric setting"
+  else
+    fail "Codex callback-port parser probe failed for an unrelated reason"
+  fi
+fi
 
 section "CODEX API AUTHENTICATION"
 

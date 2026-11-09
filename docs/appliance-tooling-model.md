@@ -219,3 +219,14 @@ Potential future enhancements:
 - Immutable appliance builds
 - Automated runtime rollback
 - Multi-appliance standardization
+
+---
+
+## System-wide Codex configuration
+
+`acp-sync` also applies the single managed callback-port default from
+`config/codex-system.toml` to `/etc/codex/config.toml`. This is
+shared machine configuration, not part of the disposable runtime copy.
+Existing unrelated TOML settings are preserved. `acp-verify` checks its
+contents, permissions, and recognition by the installed Codex CLI. See
+`docs/codex-reference.md` for precedence and update procedures.

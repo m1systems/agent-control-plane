@@ -30,6 +30,10 @@ for cmd in "$DST/commands"/*; do
 done
 
 echo
+echo "Applying shared Codex system defaults..."
+python3 "$DST/scripts/configure-system-codex.py"
+
+echo
 echo "Running verification..."
 "$DST/scripts/verify.sh"
 
