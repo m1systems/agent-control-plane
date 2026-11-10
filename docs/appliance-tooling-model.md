@@ -219,3 +219,26 @@ Potential future enhancements:
 - Immutable appliance builds
 - Automated runtime rollback
 - Multi-appliance standardization
+
+---
+
+## System-wide Codex configuration
+
+`acp-sync` also applies the single managed callback-port default from
+`config/codex-system.toml` to `/etc/codex/config.toml`. This is
+shared machine configuration, not part of the disposable runtime copy.
+Existing unrelated TOML settings are preserved. `acp-verify` checks its
+contents, permissions, and recognition by the installed Codex CLI. See
+`docs/codex-reference.md` for precedence and update procedures.
+
+
+## Appliance operator versus agent accounts
+
+The `ops` account is the appliance operator declared in `config/users.yaml`,
+not an execution identity for Codex or Claude. `acp-verify` explicitly skips
+`ops` when checking **per-user agent API authentication**, even if its home
+directory contains `.codex` or `.claude` state. Other Linux users with those
+agent directories continue to receive the full authentication checks.
+System-wide Codex configuration, installed agent CLIs, appliance services,
+and infrastructure verification are still checked regardless of this exception.
+The exception does not provision, revoke, or modify credentials.

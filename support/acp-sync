@@ -10,6 +10,23 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
+# Keep the installed entrypoint synchronized with the source repository too.
+# Stage in the same directory and atomically rename, so the current process
+# can finish executing its old inode while the next invocation uses the new one.
+SYNC_TARGET="/usr/local/sbin/acp-sync"
+SYNC_SOURCE="$SRC/support/acp-sync"
+if [[ ! -f "$SYNC_SOURCE" ]]; then
+  echo "ERROR: missing source sync command: $SYNC_SOURCE" >&2
+  exit 1
+fi
+SYNC_STAGE="$(mktemp /usr/local/sbin/.acp-sync.XXXXXX)"
+trap 'rm -f "$SYNC_STAGE"' EXIT
+install -o root -g root -m 0755 "$SYNC_SOURCE" "$SYNC_STAGE"
+mv -f "$SYNC_STAGE" "$SYNC_TARGET"
+trap - EXIT
+echo "Updated command: $SYNC_TARGET"
+
+
 rm -rf "$DST"
 mkdir -p "$DST"
 
@@ -28,6 +45,10 @@ for cmd in "$DST/commands"/*; do
   ln -sfn "$cmd" "$BIN/$name"
   echo "Installed command: $BIN/$name -> $cmd"
 done
+
+echo
+echo "Applying shared Codex system defaults..."
+python3 "$DST/scripts/configure-system-codex.py"
 
 echo
 echo "Running verification..."

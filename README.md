@@ -86,3 +86,25 @@ For details see:
 ```text
 docs/appliance-tooling-model.md
 ```
+
+
+## Shared Codex OAuth callback default
+
+`sudo acp-sync` manages the default `mcp_oauth_callback_port = 43073`
+in `/etc/codex/config.toml`, preserving other existing system settings.
+Edit `config/codex-system.toml` in the authoritative repository to
+change the default, then deploy with `sudo acp-sync` and check with
+`sudo acp-verify`. Per-user and trusted-project Codex configuration
+can override the system default. Details: `docs/codex-reference.md`.
+
+The installed `/usr/local/sbin/acp-sync` is self-updated by `acp-sync` on
+subsequent runs. On appliances installed **before** this behavior was added,
+apply the one-time entrypoint refresh after updating the checkout:
+
+```bash
+sudo install -o root -g root -m 0755 support/acp-sync /usr/local/sbin/acp-sync
+sudo acp-sync
+```
+
+This refresh is only for the `acp-sync` executable; it does not change agent
+credentials or other local configuration.
