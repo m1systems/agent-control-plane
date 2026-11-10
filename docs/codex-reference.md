@@ -469,72 +469,62 @@ still required after deployment.
 
 ---
 
-## Adding an MCP server for all Codex users
+## Provisioning a shared OAuth MCP server (first-time callback discovery)
 
-The system-wide Codex configuration is:
+Codex MCP definitions can be managed centrally in `/etc/codex/config.toml` so that each ACP Linux user sees the same server. OAuth credentials remain per-user. ACP manages only the shared callback-port default through `config/codex-system.toml` and `sudo acp-sync`; MCP server definitions are administrator-maintained in `/etc/codex/config.toml` and preserved by `acp-sync`. Do not add secrets to this world-readable file.
 
-```text
-/etc/codex/config.toml
-```
+**Discover the callback before configuring the identity provider:**
 
-ACP deploys only the shared `mcp_oauth_callback_port` default into this file.
-**ACP does not define or provision particular MCP servers.** Administrators
-choose which servers to register for this appliance. `sudo acp-sync` preserves
-other valid TOML settings and registrations already present in the file.
+1. As an administrative or disposable Linux user, register the remote server with Codex. Supply the OAuth client ID provided by the identity provider; for a public PKCE client, do not add a client secret:
 
-To add a shared server, edit the system file as the appliance operator:
+   ```bash
+   codex mcp add res-mcp-eval \
+     --url "https://mcp.rengr.co/mcp" \
+     --oauth-client-id "<COGNITO_APP_CLIENT_ID>" \
+     --oauth-resource "https://mcp.rengr.co/mcp"
+   ```
 
-```bash
-sudoedit /etc/codex/config.toml
-```
+2. Read the generated local configuration under that user's `~/.codex/config.toml`. Codex 0.166.0 persisted the OAuth callback under `[mcp_servers.res-mcp-eval.oauth]` as `callback_url`. This registration/discovery step does **not** require successfully logging into Cognito:
 
-Add a named table using Codex's normal MCP configuration format. For an HTTP
-server without preconfigured OAuth client metadata:
+   ```toml
+   [mcp_servers.res-mcp-eval]
+   url = "https://mcp.rengr.co/mcp"
+   oauth_resource = "https://mcp.rengr.co/mcp"
 
-```toml
-[mcp_servers.example]
-url = "https://your-mcp-host.example/mcp"
-```
+   [mcp_servers.res-mcp-eval.oauth]
+   client_id = "<COGNITO_APP_CLIENT_ID>"
+   callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+   ```
 
-If the server needs a pre-registered OAuth client and explicit scopes, its
-optional settings can be supplied in the same system file:
+3. Use the ACP-wide callback port and copy the discovered server definition into the system configuration (for example, with `sudoedit /etc/codex/config.toml`). For this evaluation, the global port is `43073`:
 
-```toml
-[mcp_servers.example]
-url = "https://your-mcp-host.example/mcp"
-oauth_resource = "https://your-resource-identifier.example/mcp"
-scopes = ["your-required-scope"]
+   ```toml
+   mcp_oauth_callback_port = 43073
 
-[mcp_servers.example.oauth]
-client_id = "YOUR_PUBLIC_CLIENT_ID"
-callback_url = "http://127.0.0.1/callback/YOUR_REGISTERED_PATH"
-```
+   [mcp_servers.res-mcp-eval]
+   url = "https://mcp.rengr.co/mcp"
+   oauth_resource = "https://mcp.rengr.co/mcp"
 
-These are **placeholders**, not appliance defaults. Use only the keys your
-MCP/OAuth server actually requires. Do not add client secrets, bearer tokens,
-refresh tokens, or user credentials to a world-readable system file. The
-existing global callback port remains `43073`; the full redirect URI must
-match the OAuth provider's registered callback.
+   [mcp_servers.res-mcp-eval.oauth]
+   client_id = "<COGNITO_APP_CLIENT_ID>"
+   callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+   ```
 
-Verify the registration without initiating login:
+   The portless stored callback URL is intentional. With this Codex version and callback-port configuration, the expected effective redirect is `http://127.0.0.1:43073/callback/jXEsoRhEc2Gh`. **Verify the actual `redirect_uri` in the generated authorization request before registering it**; do not assume this example's callback suffix applies to another MCP URL or Codex version.
 
-```bash
-sudo -u ops -H codex mcp list
-sudo -u scott -H codex mcp list
-sudo -u scott -H codex mcp get example
-sudo acp-verify
-```
+4. Register that **exact effective redirect URI**, including the port and path, in the OAuth provider's app-client callback allowlist. Configure the app's authorization-code/PKCE flow and MCP scope separately.
+5. Verify visibility from multiple Linux accounts with `sudo -u ops -H codex mcp get res-mcp-eval` and `sudo -u scott -H codex mcp get res-mcp-eval`, then run `sudo acp-verify`. Remove any obsolete per-user duplicate only after the shared definition is visible. Each user completes their own OAuth login, for example:
 
-Replace `example` with the chosen server name. Each agent execution user
-must perform its own `codex mcp login <server-name>` where OAuth is required.
-Codex's `codex mcp add` manages the **current user's** Codex configuration;
-using `sudo codex mcp add` is *not* how to register a system-wide server.
+   ```bash
+   codex mcp login res-mcp-eval \
+     --scopes "https://mcp.rengr.co/mcp/git.read" \
+     --no-browser
+   ```
 
-User and trusted-project Codex configuration can override the shared default
-according to normal Codex precedence. An existing per-user registration may
-therefore shadow the shared registration; verify effective settings before
-removing any per-user duplicate.
+   For headless ACP, open the printed authorization link in a workstation browser and paste the final redirect URL back into the Codex terminal. Treat the authorization link, redirect URL/code, and OAuth tokens as sensitive; do not commit them to Git or paste them into logs.
 
-To remove a system-wide registration, use `sudoedit` to delete its named TOML
-table(s), leaving unrelated entries in place. ACP will not delete the
-registration on later syncs, since only the callback-port setting is managed.
+Codex's `codex mcp add` operates on the **current user's** configuration; `sudo codex mcp add` is not a method of installing a system-wide MCP server. For removal, edit the corresponding named TOML tables out of `/etc/codex/config.toml`; `acp-sync` will not remove them. User or trusted-project settings can override the shared registration.
+
+The callback suffix is derived from the registered MCP endpoint URL in this tested Codex version and is independent of which Linux user performs login. If the endpoint URL or Codex callback behavior changes, repeat discovery and update the provider's callback allowlist. A shared fixed listener port may conflict during simultaneous interactive logins; plan distinct ports or serialize logins if that becomes necessary.
+
+---
