@@ -1,10 +1,1 @@
 mcp_oauth_callback_port = 43073
-
-[mcp_servers.res-mcp-eval]
-url = "https://mcp.rengr.co/mcp"
-oauth_resource = "https://mcp.rengr.co/mcp"
-scopes = ["https://mcp.rengr.co/mcp/git.read"]
-
-[mcp_servers.res-mcp-eval.oauth]
-client_id = "6ap8t48ubs7rgpujjh6qeinab0"
-callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
