@@ -326,6 +326,64 @@ are not required by the current standard.
 
 ---
 
+## Provisioning a shared OAuth MCP server (first-time callback discovery)
+
+Codex MCP definitions can be managed centrally in `/etc/codex/config.toml` so that each ACP Linux user sees the same server. OAuth credentials remain per-user. ACP should manage changes to this file through its normal deployment/synchronization process rather than maintaining ad hoc edits on the host.
+
+**Discover the callback before configuring the identity provider:**
+
+1. As an administrative or disposable Linux user, register the remote server with Codex. Supply the OAuth client ID provided by the identity provider; for a public PKCE client, do not add a client secret:
+
+   ```bash
+   codex mcp add res-mcp-eval \
+     --url "https://mcp.rengr.co/mcp" \
+     --oauth-client-id "<COGNITO_APP_CLIENT_ID>" \
+     --oauth-resource "https://mcp.rengr.co/mcp"
+   ```
+
+2. Read the generated local configuration under that user's `~/.codex/config.toml`. Codex 0.166.0 persisted the OAuth callback under `[mcp_servers.res-mcp-eval.oauth]` as `callback_url`. This registration/discovery step does **not** require successfully logging into Cognito:
+
+   ```toml
+   [mcp_servers.res-mcp-eval]
+   url = "https://mcp.rengr.co/mcp"
+   oauth_resource = "https://mcp.rengr.co/mcp"
+
+   [mcp_servers.res-mcp-eval.oauth]
+   client_id = "<COGNITO_APP_CLIENT_ID>"
+   callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+   ```
+
+3. Set the ACP-wide callback port and copy the discovered server definition into the managed system configuration. For this evaluation, the global port is `43073`:
+
+   ```toml
+   mcp_oauth_callback_port = 43073
+
+   [mcp_servers.res-mcp-eval]
+   url = "https://mcp.rengr.co/mcp"
+   oauth_resource = "https://mcp.rengr.co/mcp"
+
+   [mcp_servers.res-mcp-eval.oauth]
+   client_id = "<COGNITO_APP_CLIENT_ID>"
+   callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+   ```
+
+   The portless stored callback URL is intentional. With this Codex version and callback-port configuration, the expected effective redirect is `http://127.0.0.1:43073/callback/jXEsoRhEc2Gh`. **Verify the actual `redirect_uri` in the generated authorization request before registering it**; do not assume this example's callback suffix applies to another MCP URL or Codex version.
+
+4. Register that **exact effective redirect URI**, including the port and path, in the OAuth provider's app-client callback allowlist. Configure the app's authorization-code/PKCE flow and MCP scope separately.
+5. Check the deployed configuration as multiple Linux users using `codex mcp get res-mcp-eval`. Remove any obsolete per-user duplicate only after the shared definition is visible. Each user completes their own OAuth login, for example:
+
+   ```bash
+   codex mcp login res-mcp-eval \
+     --scopes "https://mcp.rengr.co/mcp/git.read" \
+     --no-browser
+   ```
+
+   For headless ACP, open the printed authorization link in a workstation browser and paste the final redirect URL back into the Codex terminal. Treat the authorization link, redirect URL/code, and OAuth tokens as sensitive; do not commit them to Git or paste them into logs.
+
+The callback suffix is derived from the registered MCP endpoint URL in this tested Codex version and is independent of which Linux user performs login. If the endpoint URL or Codex callback behavior changes, repeat discovery and update the provider's callback allowlist. A shared fixed listener port may conflict during simultaneous interactive logins; plan distinct ports or serialize logins if that becomes necessary.
+
+---
+
 # Update Codex
 
 Verify version:
