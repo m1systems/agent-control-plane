@@ -454,11 +454,10 @@ single invocation. MCP-server-specific `mcp_servers.<name>.oauth.callback_port`
 may also take precedence. ACP does not modify per-user configurations, MCP
 registrations, credentials, or callback URLs as part of this deployment.
 
-**Cognito registration:** the fixed listener port does not independently fix
-the callback URL or callback path. Register the exact URI Codex uses for the
-relevant RES.MCP OAuth client; for a direct loopback callback its host is
-typically `127.0.0.1` and its port is `43073`. Confirm the
-actual redirect path and any per-server callback override during RES.MCP testing.
+**OAuth callback registration:** the fixed listener port does not independently
+fix the callback URL or path. Register the exact effective `redirect_uri` sent
+by Codex with the identity provider, including the chosen port and callback path.
+Verify it during the first login, and after changing the MCP endpoint or Codex version.
 
 `acp-verify` checks TOML parsing, the managed value, ownership, mode,
 and the installed Codex CLI's ability to load configuration. It also checks
@@ -469,94 +468,118 @@ still required after deployment.
 
 ---
 
-## Provisioning a shared OAuth MCP server (first-time callback discovery)
+## Adding a shared OAuth MCP server
 
-Codex MCP server definitions can be shared in `/etc/codex/config.toml`; each Linux user authenticates separately. ACP manages the default callback port via version-controlled `config/codex-system.toml` and `sudo acp-sync`. Administrators manage MCP registrations directly in the system file; `acp-sync` preserves those entries. This system file is world-readable: store public client IDs, **never** client secrets, bearer tokens, authorization codes, or refresh tokens.
+Codex MCP registrations can be shared through `/etc/codex/config.toml`,
+while each Linux user keeps their own OAuth credentials. ACP manages **only**
+the system-wide callback-port default via `config/codex-system.toml` and
+`sudo acp-sync`; administrators manage the actual MCP server entries with
+`sudoedit /etc/codex/config.toml`. The sync process preserves these entries.
 
-### Discover the callback URL for a new server
+### Initial callback discovery
 
-Before configuring an OAuth provider, register a new server temporarily as an ordinary Linux user to obtain Codex's generated callback path:
+Codex can generate the callback path before any user successfully signs in.
+Under an ordinary Linux account, run:
 
 ```bash
-codex mcp add res-mcp-eval \
-  --url "https://mcp.rengr.co/mcp" \
-  --oauth-client-id "<PUBLIC_COGNITO_APP_CLIENT_ID>"
+codex mcp add example-mcp \
+  --url "https://mcp.example.com/mcp" \
+  --oauth-client-id "<PUBLIC_CLIENT_ID>"
 ```
 
-Inspect the generated `[mcp_servers.res-mcp-eval.oauth]` section of that user's `~/.codex/config.toml`. Codex CLI 0.166.0 creates the portless `callback_url` during registration **without a completed OAuth login**. For this particular MCP URL, the observed callback URL is:
+Inspect `~/.codex/config.toml` for the generated
+`[mcp_servers.example-mcp.oauth]` table and its portless `callback_url`.
+For Codex CLI 0.166.0, the callback path is derived from the MCP endpoint URL,
+not from the Linux user. The effective redirect includes the configured port:
 
 ```text
-http://127.0.0.1/callback/jXEsoRhEc2Gh
+Stored callback:   http://127.0.0.1/callback/<GENERATED_PATH>
+Effective redirect: http://127.0.0.1:43073/callback/<GENERATED_PATH>
 ```
 
-With ACP's system-wide `mcp_oauth_callback_port = 43073`, Codex inserts the port into its authorization request. The **effective** Cognito callback registration is:
+Before adding the effective URI to the OAuth provider's allowed callbacks,
+confirm the exact `redirect_uri` in a newly generated authorization request.
+Repeat that check when changing the MCP URL or updating Codex.
 
-```text
-http://127.0.0.1:43073/callback/jXEsoRhEc2Gh
-```
+### System-wide registration
 
-Verify the actual `redirect_uri` in the authorization request before registering it with an OAuth provider. The callback path is tied to the MCP endpoint URL in this tested version; it is not tied to the Linux username. Recheck after changing the URL or upgrading Codex.
-
-### Working RES.MCP / Cognito configuration (verified November 10, 2026)
-
-The following **system-wide** registration successfully authenticated and invoked RES.MCP's `auth_probe` tool from Codex CLI 0.166.0 on the headless ACP:
+Transfer the generated values into `/etc/codex/config.toml`, for example:
 
 ```toml
 mcp_oauth_callback_port = 43073
 
-[mcp_servers.res-mcp-eval]
-url = "https://mcp.rengr.co/mcp"
+[mcp_servers.example-mcp]
+url = "https://mcp.example.com/mcp"
 
-[mcp_servers.res-mcp-eval.oauth]
-client_id = "18bcqa4h08krrfo2qdjf7gmbi5"
-callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+[mcp_servers.example-mcp.oauth]
+client_id = "<PUBLIC_CLIENT_ID>"
+callback_url = "http://127.0.0.1/callback/<GENERATED_PATH>"
 ```
 
-**Do not add `oauth_resource = "https://mcp.rengr.co/mcp"` for this tested Codex/Cognito combination.** During interoperability testing, explicitly configuring `oauth_resource` caused Codex to send the identical `resource` query parameter **twice** in its authorization request. Cognito rejected this with `invalid_request` / `multi-resource binding is not supported`. Removing that explicit setting yielded exactly one automatically supplied `resource=https://mcp.rengr.co/mcp`, and authentication succeeded. This is a **version- and server-specific workaround**, not advice to omit resource indicators from OAuth generally: verify the authorization request still contains the single, correct resource value and the resulting token is accepted by the MCP server.
+Only the callback-port key is deployed from ACP's version-controlled
+`config/codex-system.toml`. The MCP definition above is an administrator-
+maintained example, **not** an ACP-provisioned default. Do not put client
+secrets, access tokens, refresh tokens, authorization codes, or other private
+credentials in a system file readable by all users. Public client identifiers
+are suitable for this file.
 
-The Cognito app client must be a **public/secretless** OAuth client configured for authorization-code grant with PKCE S256, allow the exact redirect URI above, and permit scope `https://mcp.rengr.co/mcp/git.read`. A prior confidential Cognito client produced `invalid_client: invalid_client_secret` during Codex's token exchange. Creating a new secretless public client resolved it; the Cognito app client ID in the example is a nonsecret identifier.
+For providers that support public OAuth clients, use authorization-code + PKCE,
+with an allowed callback URI and the required MCP scopes. Select the
+client-authentication method according to the identity provider: a public
+client must not be configured as a confidential client requiring a secret.
 
-### Validate and authenticate from ACP
+**Resource indicators:** some Codex 0.166.0 integrations sent duplicate
+`resource` authorization parameters when an explicit `oauth_resource`
+was configured in addition to the automatically supplied MCP resource.
+If the provider rejects multiple resource indicators, inspect the generated
+authorization URL and test omitting the explicit setting. Verify the result
+still contains exactly the intended resource and that the issued access token
+is accepted by the MCP server. Do not assume this workaround applies to every
+Codex version or identity provider.
 
-Verify that the shared server is visible to the intended Linux users (and check for per-user definitions that may override it):
+### Verify and authenticate
+
+Check that the server is visible to each intended ACP account:
 
 ```bash
-sudo -u ops -H codex mcp get res-mcp-eval
-sudo -u scott -H codex mcp get res-mcp-eval
+sudo -u <LINUX_USER> -H codex mcp get example-mcp
 sudo acp-verify
 ```
 
-Under the Linux account that will use RES.MCP:
+Under the account that will use the MCP server:
 
 ```bash
-codex mcp login res-mcp-eval \
-  --scopes "https://mcp.rengr.co/mcp/git.read" \
+codex mcp login example-mcp \
+  --scopes "<REQUIRED_SCOPE>" \
   --no-browser
 ```
 
-Codex prints an authorization URL. Open it on a workstation with a browser, sign in to Cognito, and copy the *complete final redirect URL* back into the waiting **hidden** Codex callback input. The workstation may show `127.0.0.1 refused to connect` because the loopback listener is on ACP; that browser error is expected in this headless flow and does not, by itself, indicate an OAuth failure. Treat the authorization URL, redirect URL/code, and tokens as sensitive: don't post or log them.
+In headless environments, open the printed authorization URL on another
+machine, authenticate, and paste the full final redirect URL back into the
+hidden Codex callback prompt. A browser connection failure to `127.0.0.1`
+can be normal when the listener is on the remote ACP machine. Handle the
+authorization and redirect URLs as sensitive credentials; do not paste them
+into public logs or documentation.
 
-Successful operator-verified result on November 10, 2026:
+Use an interactive Codex session to verify actual MCP tool discovery and
+execution after login; successful OAuth authentication alone does not prove
+tool access. Token refresh and expiration behavior should be tested separately.
 
-```text
-Successfully logged in to MCP server 'res-mcp-eval'.
-```
+### Troubleshooting and maintenance
 
-Codex then discovered and invoked the `auth_probe` tool over authenticated Streamable HTTP, yielding:
-
-```json
-{"authenticated":true,"capability":"auth_probe"}
-```
-
-This proves **initial native OAuth login and authenticated tool execution** for this specific Codex/Cognito/RES.MCP configuration. It does not establish refresh-token handling, expired-token recovery, or compatibility with other AI hosts.
-
-### Administration and troubleshooting
-
-- `codex mcp add` writes the **current user's** configuration; `sudo codex mcp add` does not register a server system-wide. After transferring the generated settings to `/etc/codex/config.toml`, check that obsolete per-user registrations do not shadow them.
-- If Cognito returns `redirect_mismatch`, compare the exact registered URI (host, fixed port, and callback path) against the request's `redirect_uri`.
-- If Cognito returns `multi-resource binding is not supported`, check for duplicate `resource` parameters; on Codex 0.166.0, removing the explicit `oauth_resource` setting fixed this case.
-- If the code exchange returns `invalid_client_secret`, check that the Cognito app client is secretless rather than confidential.
-- If two Linux users attempt login concurrently on the same ACP, the shared fixed callback listener port could conflict. Use separate callback ports or stagger interactive logins if needed.
-- To remove a shared registration, delete its named TOML tables from `/etc/codex/config.toml` using `sudoedit`. ACP's current `acp-sync` manages the callback-port default, not these MCP server definitions.
+- **`redirect_mismatch`:** check that the provider's allowed callback
+  exactly matches Codex's effective URI, including port and generated path.
+- **Duplicate resource rejection:** inspect repeated `resource` query
+  parameters; consider removing an explicit `oauth_resource` as above.
+- **`invalid_client_secret`:** ensure the client's public/confidential
+  registration and token-endpoint authentication method match the CLI setup.
+- **Per-user shadowing:** `codex mcp add` writes to the current user's
+  configuration, not the system file. Remove obsolete per-user duplicates
+  only after verifying the shared entry. `sudo codex mcp add` is not a
+  system-wide installation procedure.
+- **Concurrent login:** a fixed callback listener port can conflict when
+  multiple users authenticate at once; stagger logins or use distinct ports.
+- **Removal:** delete the relevant named TOML tables using `sudoedit`.
+  `acp-sync` currently leaves administrator-managed MCP entries untouched.
 
 ---
