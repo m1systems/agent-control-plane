@@ -513,7 +513,7 @@ Codex MCP definitions can be managed centrally in `/etc/codex/config.toml` so th
    The portless stored callback URL is intentional. With this Codex version and callback-port configuration, the expected effective redirect is `http://127.0.0.1:43073/callback/jXEsoRhEc2Gh`. **Verify the actual `redirect_uri` in the generated authorization request before registering it**; do not assume this example's callback suffix applies to another MCP URL or Codex version.
 
 4. Register that **exact effective redirect URI**, including the port and path, in the OAuth provider's app-client callback allowlist. Configure the app's authorization-code/PKCE flow and MCP scope separately.
-5. Verify visibility from multiple Linux accounts with `sudo -u ops -H codex mcp get res-mcp-eval` and `sudo -u scott -H codex mcp get res-mcp-eval`, then run `sudo acp-verify`. Remove any obsolete per-user duplicate only after the shared definition is visible. Each user completes their own OAuth login, for example:
+5. Verify visibility from multiple Linux accounts with `sudo -u ops -H codex mcp get res-mcp-eval` and `sudo -u <USER> -H codex mcp get res-mcp-eval`, then run `sudo acp-verify`. Remove any obsolete per-user duplicate only after the shared definition is visible. Each user completes their own OAuth login, for example:
 
    ```bash
    codex mcp login res-mcp-eval \
