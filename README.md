@@ -108,3 +108,7 @@ sudo acp-sync
 
 This refresh is only for the `acp-sync` executable; it does not change agent
 credentials or other local configuration.
+
+The same managed system Codex configuration now includes the `res-mcp-eval`
+HTTP MCP registration and Cognito public client ID. OAuth tokens remain
+per-user; see `docs/codex-reference.md` for details and validation.

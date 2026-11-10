@@ -466,3 +466,57 @@ that the CLI rejects an invalid numeric port override without making an
 OAuth request. The tagged Codex CLI 0.166.0 source defines
 `mcp_oauth_callback_port` as `Option<u16>`; live host verification is
 still required after deployment.
+
+
+---
+
+## Shared RES.MCP evaluation registration
+
+ACP manages the non-secret `res-mcp-eval` HTTP MCP registration alongside the
+callback-port default in `config/codex-system.toml`, deployed to
+`/etc/codex/config.toml`:
+
+```toml
+mcp_oauth_callback_port = 43073
+
+[mcp_servers.res-mcp-eval]
+url = "https://mcp.rengr.co/mcp"
+oauth_resource = "https://mcp.rengr.co/mcp"
+scopes = ["https://mcp.rengr.co/mcp/git.read"]
+
+[mcp_servers.res-mcp-eval.oauth]
+client_id = "6ap8t48ubs7rgpujjh6qeinab0"
+callback_url = "http://127.0.0.1/callback/jXEsoRhEc2Gh"
+```
+
+In Codex CLI 0.166.0, `scopes` is a server-level field rather than an OAuth
+subtable field. The Cognito client ID is public, not a client secret. ACP does
+not manage OAuth credentials, tokens, or other client secrets.
+
+`sudo acp-sync` updates only the managed server fields while retaining other
+MCP servers, TOML comments and unrelated settings. Unsupported inline-table or
+multiline managed values cause a safe provisioning failure rather than silent
+replacement. The system configuration remains readable by all Codex users
+(`root:root`, mode `0644`). User and project overrides remain available.
+
+After deployment, confirm effective registration in both environments:
+
+```bash
+sudo -u ops -H codex mcp get res-mcp-eval
+sudo -u scott -H codex mcp get res-mcp-eval
+```
+
+The existing per-user registration for `ops` is intentionally not removed.
+It may override shared fields. Once effective configuration is confirmed for
+both users, the duplicate can be removed in a separate controlled step.
+
+Each Codex execution account authorizes independently, for example:
+
+```bash
+codex mcp login res-mcp-eval --no-browser
+```
+
+For the configured loopback callback path and port, the expected redirect URI
+is `http://127.0.0.1:43073/callback/jXEsoRhEc2Gh`. Verify it against the
+actual Cognito authorization request before declaring OAuth interop qualified.
+This provisioning increment does not contact Cognito or initiate login.

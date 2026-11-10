@@ -78,5 +78,53 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(self.path.read_text(), original)
 
 
+
+class McpMergeTests(unittest.TestCase):
+    def setUp(self):
+        self.desired = module.managed_server()
+
+    def test_append_preserves_sibling_registration(self):
+        existing = '[mcp_servers.other]\ncommand = "echo"\n'
+        result = module.merge_mcp(existing, self.desired)
+        self.assertIn(existing, result)
+        module.verify_mcp(module.parse(result), self.desired)
+        self.assertEqual(result, module.merge_mcp(result, self.desired))
+
+    def test_update_preserves_unrelated_fields_and_comments(self):
+        existing = (
+            '[mcp_servers.res-mcp-eval]\n'
+            'url = "https://old.example/#fragment" # keep note\n'
+            'required = false\n'
+            '[mcp_servers.res-mcp-eval.oauth]\n'
+            'client_id = "old"\n'
+            'callback_url = "http://127.0.0.1/old"\n'
+            '[mcp_servers.other]\ncommand = "echo"\n'
+        )
+        result = module.merge_mcp(existing, self.desired)
+        self.assertIn("required = false", result)
+        self.assertIn("# keep note", result)
+        self.assertIn('[mcp_servers.other]\ncommand = "echo"', result)
+        module.verify_mcp(module.parse(result), self.desired)
+        self.assertEqual(result, module.merge_mcp(result, self.desired))
+
+    def test_server_without_oauth_table(self):
+        existing = '[mcp_servers.res-mcp-eval]\nurl = "https://old.example"\n'
+        module.verify_mcp(module.parse(module.merge_mcp(existing, self.desired)), self.desired)
+
+    def test_unsupported_inline_table_fails_without_mutating(self):
+        existing = '[mcp_servers]\nres-mcp-eval = {url="https://old.example"}\n'
+        with self.assertRaisesRegex(ValueError, "nonstandard"):
+            module.merge_mcp(existing, self.desired)
+
+    def test_missing_managed_registration_is_detected(self):
+        with self.assertRaisesRegex(ValueError, "Expected"):
+            module.verify_mcp({"mcp_servers": {}}, self.desired)
+
+    def test_correct_callback_port_does_not_suppress_mcp_provisioning(self):
+        original = module.merge("", 43073)
+        result = module.merge_mcp(original, self.desired)
+        module.verify_mcp(module.parse(result), self.desired)
+
+
 if __name__ == "__main__":
     unittest.main()

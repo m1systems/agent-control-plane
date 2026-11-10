@@ -230,7 +230,7 @@ fi
 section "CODEX SYSTEM CONFIGURATION"
 
 if python3 "$RUNTIME_ROOT/scripts/configure-system-codex.py" --check; then
-  pass "System Codex default and root:root/0644 permissions verified"
+  pass "System Codex defaults (callback and RES MCP) and root:root/0644 permissions verified"
 else
   fail "System Codex configuration missing, invalid, or inaccessible"
 fi
@@ -241,6 +241,12 @@ if command -v codex >/dev/null 2>&1; then
     pass "Installed Codex ($(codex --version)) accepts system configuration"
   else
     fail "Installed Codex could not load MCP configuration"
+  fi
+
+  if codex mcp get res-mcp-eval >/dev/null 2>&1; then
+    pass "Installed Codex recognizes shared res-mcp-eval registration"
+  else
+    fail "Installed Codex cannot resolve shared res-mcp-eval registration"
   fi
 
   if CODEX_PROBE="$(codex --config 'mcp_oauth_callback_port="not-a-port"' mcp list 2>&1)"; then
