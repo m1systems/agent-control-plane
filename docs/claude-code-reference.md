@@ -393,12 +393,6 @@ Inside Claude Code, use `/mcp` to inspect connectivity, then discover and invoke
 - **SDK issuer-stamp warning**: a warning about an unstamped cached OAuth credential is not, by itself, evidence that authentication failed. Investigate separately if it persists or affects isolation.
 - **Correct scope but unauthorized tool**: check the resulting token's audience/resource and server authorization rules. Avoid logging raw bearer tokens.
 
-## Interoperability evidence (November 2026)
-
-Claude Code 2.1.322 was validated on headless ACP using a **centrally managed Streamable HTTP MCP server definition**, a **public Amazon Cognito OAuth app client**, a separate workstation's browser, and independent authentication by a non-operator Linux account. The authorization request included PKCE S256, a registered localhost callback, the custom scope, and one MCP resource indicator. The client discovered a diagnostic MCP tool and invoked it successfully, returning an authenticated result.
-
-The initial test required enabling the custom scope for the new Cognito app client and assigning that app client a Managed Login style. No MCP proxy, manually supplied bearer token, or resource-server compatibility change was needed. This verifies native login and authenticated tool execution for that client version and deployment; **refresh-token exchange and cross-session persistence remain separate test items**.
-
 References: [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp) and [Claude Code settings documentation](https://code.claude.com/docs/en/settings).
 
 ---
