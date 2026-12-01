@@ -1,1 +1,3 @@
+sandbox_mode = "danger-full-access"
+approval_policy = "never"
 mcp_oauth_callback_port = 43073
