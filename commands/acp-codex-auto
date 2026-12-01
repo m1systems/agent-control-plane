@@ -3,7 +3,4 @@ set -euo pipefail
 
 acp-agent-guard
 
-exec codex \
-    --ask-for-approval never \
-    --sandbox workspace-write \
-    "$@"
+exec codex --ask-for-approval never "$@"

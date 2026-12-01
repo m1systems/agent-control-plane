@@ -136,13 +136,9 @@ if [[ -f "$CODEX_CONFIG" ]] && grep -Eq '^[[:space:]]*profile[[:space:]]*=|^[[:s
 fi
 
 cat > "$CODEX_CONFIG" <<'EOF'
-approval_policy = "on-request"
-sandbox_mode = "workspace-write"
 forced_login_method = "api"
 cli_auth_credentials_store = "file"
 
-[sandbox_workspace_write]
-network_access = true
 EOF
 chmod 600 "$CODEX_CONFIG"
 log "Wrote Codex base config: $CODEX_CONFIG"

@@ -21,13 +21,9 @@ User configuration is stored in:
 Typical configuration:
 
 ```toml
-approval_policy = "on-request"
-sandbox_mode = "workspace-write"
 forced_login_method = "api"
 cli_auth_credentials_store = "file"
 
-[sandbox_workspace_write]
-network_access = true
 ```
 
 The Agent Control Plane provides wrapper commands that enforce repository governance and safety checks before launching Codex.
@@ -89,7 +85,7 @@ Guardrails:
 Behavior:
 
 * Uses settings from `~/.codex/config.toml`
-* Interactive approval requests occur normally
+* Inherits system execution defaults unless overridden
 * Sandbox mode determined by configuration
 
 Recommended for:
@@ -120,14 +116,13 @@ Guardrails:
 Behavior:
 
 * Approval policy forced to `never`
-* Sandbox mode forced to `workspace-write`
+* Sandbox mode inherited from configuration
 
 Equivalent Codex options:
 
 ```bash
 codex \
-  --ask-for-approval never \
-  --sandbox workspace-write
+  --ask-for-approval never
 ```
 
 Recommended for:
@@ -236,10 +231,10 @@ danger-full-access
 The Agent Control Plane standard uses:
 
 ```text
-workspace-write
+danger-full-access
 ```
 
-for both interactive and unattended operation.
+as the system default for both interactive and unattended operation. Linux permissions still apply; there is no additional Codex filesystem or network sandbox.
 
 ---
 
@@ -305,13 +300,9 @@ Configuration file:
 Example:
 
 ```toml
-approval_policy = "on-request"
-sandbox_mode = "workspace-write"
 forced_login_method = "api"
 cli_auth_credentials_store = "file"
 
-[sandbox_workspace_write]
-network_access = true
 ```
 
 The Agent Control Plane does not require Codex profiles.
@@ -410,7 +401,7 @@ Both ACP launchers enforce repository guardrails before allowing agent execution
 
 ---
 
-## System-wide MCP OAuth callback default
+## System-wide Codex defaults
 
 ACP provisions a shared, low-precedence Codex default from the version-controlled
 `config/codex-system.toml` into:
@@ -419,15 +410,17 @@ ACP provisions a shared, low-precedence Codex default from the version-controlle
 /etc/codex/config.toml
 ```
 
-Initial value:
+Managed defaults:
 
 ```toml
+sandbox_mode = "danger-full-access"
+approval_policy = "never"
 mcp_oauth_callback_port = 43073
 ```
 
 The file is owned by `root:root` with mode `0644` so all Linux
 Codex users can read it. `sudo acp-sync` creates the file if absent or
-updates only the managed top-level callback-port key. Other TOML settings and
+updates only the managed top-level scalar keys from the template. Other TOML settings and
 comments remain intact. If an existing file has restricted permissions or
 unexpected ownership, deployment fails rather than making possibly private
 settings world-readable. The system file must not contain credentials.
@@ -459,7 +452,7 @@ fix the callback URL or path. Register the exact effective `redirect_uri` sent
 by Codex with the identity provider, including the chosen port and callback path.
 Verify it during the first login, and after changing the MCP endpoint or Codex version.
 
-`acp-verify` checks TOML parsing, the managed value, ownership, mode,
+`acp-verify` checks TOML parsing, the managed values, ownership, mode,
 and the installed Codex CLI's ability to load configuration. It also checks
 that the CLI rejects an invalid numeric port override without making an
 OAuth request. The tagged Codex CLI 0.166.0 source defines
@@ -468,11 +461,17 @@ still required after deployment.
 
 ---
 
+## Existing user configuration and execution policy
+
+Existing users must remove legacy top-level `sandbox_mode` and `approval_policy` overrides from `~/.codex/config.toml` to inherit the shared defaults. Preserve authentication and MCP settings; do not rerun user provisioning merely to migrate an existing configuration. New users no longer receive these overrides. The unattended launcher still explicitly selects `never` approval, but inherits sandbox mode. Reload VS Code and start a new session after changing configuration. Verify effective settings and run `findmnt -T "$PWD/.git" -o TARGET,SOURCE,FSTYPE,OPTIONS` and `git push --dry-run origin HEAD` from the agent on a feature branch.
+
+Unrestricted Codex execution permits access to all files, credentials, and network resources accessible to the assigned Linux user. ACP launch guardrails are preflight checks, not security isolation; use OS permissions, scoped credentials and remote branch protection to enforce boundaries. A user or project override can select a more restrictive sandbox.
+
 ## Adding a shared OAuth MCP server
 
 Codex MCP registrations can be shared through `/etc/codex/config.toml`,
-while each Linux user keeps their own OAuth credentials. ACP manages **only**
-the system-wide callback-port default via `config/codex-system.toml` and
+while each Linux user keeps their own OAuth credentials. ACP manages
+the system-wide scalar defaults via `config/codex-system.toml` and
 `sudo acp-sync`; administrators manage the actual MCP server entries with
 `sudoedit /etc/codex/config.toml`. The sync process preserves these entries.
 
@@ -516,7 +515,7 @@ client_id = "<PUBLIC_CLIENT_ID>"
 callback_url = "http://127.0.0.1/callback/<GENERATED_PATH>"
 ```
 
-Only the callback-port key is deployed from ACP's version-controlled
+Only managed scalar defaults are deployed from ACP's version-controlled
 `config/codex-system.toml`. The MCP definition above is an administrator-
 maintained example, **not** an ACP-provisioned default. Do not put client
 secrets, access tokens, refresh tokens, authorization codes, or other private

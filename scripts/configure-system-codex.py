@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Converge ACP's single managed Codex system default without replacing other TOML."""
+"""Converge ACP's managed Codex system defaults without replacing other TOML."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -11,47 +12,84 @@ import tomllib
 
 SOURCE = Path(__file__).resolve().parents[1] / "config/codex-system.toml"
 DEFAULT_TARGET = Path("/etc/codex/config.toml")
-KEY = "mcp_oauth_callback_port"
-KEY_LINE = re.compile(
-    r'^(?P<before>[ \t]*(?:mcp_oauth_callback_port|"mcp_oauth_callback_port"|'
-    r"'mcp_oauth_callback_port')[ \t]*=[ \t]*)(?P<value>[^\s#\r\n]+)"
-    r"(?P<comment>[ \t]*(?:#.*)?)(?P<end>\r?\n?)$"
-)
+KEY_NAME = re.compile(r"[A-Za-z0-9_-]+")
+VALUE = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|[^ \t#\r\n]+)"""
 
 
 def parse(text: str) -> dict:
     return tomllib.loads(text)
 
 
-def merge(original: str, port: int) -> str:
+def scalar(value):
+    if type(value) is str:
+        return json.dumps(value, ensure_ascii=False)
+    if type(value) is bool:
+        return str(value).lower()
+    if type(value) is int:
+        return str(value)
+    raise ValueError("Managed Codex defaults must be strings, booleans or integers")
+
+
+def validate(wanted: dict) -> None:
+    if not wanted:
+        raise ValueError("Empty ACP Codex template")
+    for key, value in wanted.items():
+        if not KEY_NAME.fullmatch(key):
+            raise ValueError(f"Unsupported managed key: {key}")
+        scalar(value)
+    port = wanted.get("mcp_oauth_callback_port")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("Invalid MCP OAuth callback port")
+    if wanted.get("sandbox_mode") not in ("read-only", "workspace-write", "danger-full-access"):
+        raise ValueError("Invalid sandbox_mode")
+    if wanted.get("approval_policy") not in ("untrusted", "on-request", "never", "on-failure"):
+        raise ValueError("Invalid approval_policy")
+
+
+def matches(actual, wanted):
+    return type(actual) is type(wanted) and actual == wanted
+
+
+def verify_values(config: dict, wanted: dict) -> None:
+    for key, value in wanted.items():
+        if not matches(config.get(key), value):
+            raise ValueError(f"Managed Codex default differs: {key}")
+
+
+def merge(original: str, wanted: dict) -> str:
     config = parse(original)
-    if config.get(KEY) == port:
-        return original
-    if KEY not in config:
-        candidate = f"{KEY} = {port}\n" + original
-    else:
-        lines = original.splitlines(keepends=True)
-        found = False
-        in_table = False
+    expected = dict(config)
+    expected.update(wanted)
+    candidate = original
+    for key, value in wanted.items():
+        if matches(config.get(key), value):
+            continue
+        rendered = scalar(value)
+        if key not in config:
+            candidate = f"{key} = {rendered}\n" + candidate
+            continue
+        escaped = re.escape(key)
+        pattern = re.compile(
+            rf"""^(?P<before>[ \t]*(?:{escaped}|"{escaped}"|'{escaped}')[ \t]*=[ \t]*)"""
+            rf"(?P<value>{VALUE})(?P<comment>[ \t]*(?:#.*)?)(?P<end>\r?\n?)$"
+        )
+        lines = candidate.splitlines(keepends=True)
+        found = []
         for index, line in enumerate(lines):
-            # Top-level keys can only appear before the first TOML table.
             if line.lstrip().startswith("["):
-                in_table = True
-            if in_table:
-                continue
-            match = KEY_LINE.fullmatch(line)
+                break
+            match = pattern.fullmatch(line)
             if match:
-                if found:
-                    raise ValueError("Ambiguous duplicate Codex callback port")
-                lines[index] = (
-                    f"{match['before']}{port}{match['comment']}{match['end']}"
-                )
-                found = True
-        if not found:
-            raise ValueError("Existing top-level callback port cannot be updated safely")
+                found.append((index, match))
+        if len(found) != 1:
+            raise ValueError(f"Cannot safely update top-level Codex key: {key}")
+        index, match = found[0]
+        lines[index] = f"{match['before']}{rendered}{match['comment']}{match['end']}"
         candidate = "".join(lines)
-    if parse(candidate).get(KEY) != port:
-        raise ValueError("Generated Codex TOML did not retain the requested port")
+    result = parse(candidate)
+    verify_values(result, wanted)
+    if result != expected:
+        raise ValueError("Generated Codex TOML changed unmanaged settings")
     return candidate
 
 
@@ -68,17 +106,15 @@ def check_access(path: Path) -> None:
         raise ValueError(f"Expected mode 0644 for {path}; refusing to expose existing private settings")
 
 
-def apply(path: Path, port: int, check: bool) -> None:
+def apply(path: Path, wanted: dict, check: bool) -> None:
     if path.is_symlink() or path.parent.is_symlink():
         raise ValueError("Refusing symlinked Codex configuration path")
     if check:
         if not path.is_file():
             raise ValueError(f"Missing system Codex config: {path}")
         check_access(path)
-        actual = parse(path.read_text(encoding="utf-8")).get(KEY)
-        if actual != port or type(actual) is not int:
-            raise ValueError(f"Expected {KEY} = {port}, got {actual!r}")
-        print(f"System Codex configuration OK: {path} ({KEY} = {port})")
+        verify_values(parse(path.read_text(encoding="utf-8")), wanted)
+        print(f"System Codex configuration OK: {path} ({', '.join(wanted)})")
         return
 
     if os.geteuid() != 0:
@@ -100,7 +136,7 @@ def apply(path: Path, port: int, check: bool) -> None:
         original = path.read_text(encoding="utf-8")
     else:
         original = ""
-    updated = merge(original, port)
+    updated = merge(original, wanted)
     if updated != original or not path.exists():
         temporary = None
         try:
@@ -115,7 +151,7 @@ def apply(path: Path, port: int, check: bool) -> None:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
     check_access(path)
-    print(f"System Codex configuration applied: {path} ({KEY} = {port})")
+    print(f"System Codex configuration applied: {path} ({', '.join(wanted)})")
 
 
 def main() -> None:
@@ -124,9 +160,8 @@ def main() -> None:
     parser.add_argument("--path", type=Path, default=DEFAULT_TARGET, help=argparse.SUPPRESS)
     args = parser.parse_args()
     wanted = parse(SOURCE.read_text(encoding="utf-8"))
-    if set(wanted) != {KEY} or type(wanted[KEY]) is not int or not (1 <= wanted[KEY] <= 65535):
-        raise ValueError("ACP Codex template must contain exactly one valid callback port")
-    apply(args.path, wanted[KEY], args.check)
+    validate(wanted)
+    apply(args.path, wanted, args.check)
 
 
 if __name__ == "__main__":

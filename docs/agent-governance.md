@@ -145,6 +145,8 @@ Examples:
 
 Runtime controls constrain what an agent can do.
 
+Codex inherits the ACP system default of `danger-full-access` and `never` approval. This permits Git commits and pushes under the assigned Linux identity, but also permits access to that identity's files, credentials and network resources. Linux permissions, scoped credentials and remote branch protection are the security boundaries; launcher checks and repository instructions are not a sandbox. See [Codex Reference](codex-reference.md) for configuration and override behavior.
+
 ---
 
 ## Layer 4 — Human Review

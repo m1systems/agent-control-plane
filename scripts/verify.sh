@@ -230,7 +230,7 @@ fi
 section "CODEX SYSTEM CONFIGURATION"
 
 if python3 "$RUNTIME_ROOT/scripts/configure-system-codex.py" --check; then
-  pass "System Codex default and root:root/0644 permissions verified"
+  pass "System Codex defaults and root:root/0644 permissions verified"
 else
   fail "System Codex configuration missing, invalid, or inaccessible"
 fi
